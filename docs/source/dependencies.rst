@@ -27,8 +27,8 @@ The following packages are automatically installed with knit-script:
 
 **Core Dependencies**
 
-- **parglare** >=0.21.1 - Parser generator library for processing the Knit Script grammar
-- **knitout-interpreter** >=0.2.0 - Knitout processing and execution
+- **parglare** >=0.22.0 - Parser generator library for processing the Knit Script grammar
+- **knitout-interpreter** >=0.2.1 - Knitout processing and execution
 - **virtual-knitting-machine** >=0.1.0 - Virtual machine simulation engine
 - **knit-graphs** >=0.2.0 - Knitting graph data structures for fabric representation
 

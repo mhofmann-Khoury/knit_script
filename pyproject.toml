@@ -30,8 +30,8 @@ keywords = [
 # Classifiers are defined in [tool.poetry] so Poetry still adds the Python-version classifiers automatically.
 dynamic = ["classifiers"]
 dependencies = [
-    "parglare>=0.21.1",
-    "knitout-interpreter>=0.2.0",
+    "parglare>=0.22.0",
+    "knitout-interpreter>=0.2.1",
     "virtual-knitting-machine>=0.1.0",
     "knit-graphs>=0.2.0",
 ]
