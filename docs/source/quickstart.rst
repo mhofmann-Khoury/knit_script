@@ -1,12 +1,11 @@
 Quick Start
 ===========
 
-Get up and running with KnitScript in just a few minutes! This guide will walk you through creating your first knitting pattern.
+This guide walks through creating and compiling your first KnitScript pattern.
+It assumes KnitScript is already installed (see :doc:`installation`).
 
-🎯 Your First Pattern
+🧶 Your First Pattern
 ---------------------
-
-Let's create a simple stockinette pattern to get familiar with KnitScript syntax.
 
 Basic Stockinette
 ~~~~~~~~~~~~~~~~~
@@ -35,74 +34,47 @@ Create a file called ``stockinette.ks``:
    }
    cut c1;
 
-Now convert it to knitout:
+Then convert it to knitout from Python:
 
 .. code-block:: python
 
    from knit_script.interpret_knit_script import knit_script_to_knitout
 
-   # Convert pattern to knitout
    knit_graph, machine = knit_script_to_knitout(
        pattern="stockinette.ks",
-       out_file_name="stockinette.k"
+       out_file_name="stockinette.k",
    )
 
-   print(f"✅ Generated the stockinette pattern")
+The function returns the knit graph of the fabric and the final state of the virtual knitting machine.
+See :doc:`python_api` for all of its options, including passing the pattern as a string.
 
-🧶 Understanding the Pattern
-----------------------------
+Understanding the Pattern
+~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Let's break down what each part does:
+``width = 10;``
+   Declares a variable. Statements end with a semicolon and blocks are wrapped in curly braces.
 
-Variable Declaration
-~~~~~~~~~~~~~~~~~~~~
+``with Carrier as c1:{ ... }``
+   Sets carrier 1 as the active working carrier inside the block.
+   Carriers are brought in with an inhook automatically the first time they are used.
 
-.. code-block:: knitscript
+``in Leftward direction:{ ... }``
+   Groups the operations inside into a single carriage pass that moves in the given direction.
+   ``reverse`` means the opposite of the last carriage pass and ``current`` means the same direction.
 
-   width = 10;
+``Front_Needles[1:width:2]``
+   Selects needles with Python-style slicing: every other front-bed needle from 1 up to (but not including) ``width``.
 
-This creates a variable ``width`` that we can use throughout our pattern.
+``releasehook;``
+   Releases the carrier from the yarn-inserting hook. If no carrier is on the hook, this does nothing.
 
-Carrier Management
-~~~~~~~~~~~~~~~~~~
+``knit Loops;``
+   ``Loops`` is the set of needles currently holding loops, so every loop is knit.
 
-.. code-block:: knitscript
+``cut c1;``
+   Outhooks carrier 1 to cut the yarn.
 
-   with Carrier as c1:{
-       // pattern code here
-   }
-
-The ``with Carrier as c1`` block:
-* Sets carrier 1 as the active working carrier
-* Automatically handles inhook operations when needed
-* Scopes the carrier setting to this block
-
-Directional Operations
-~~~~~~~~~~~~~~~~~~~~~~
-
-.. code-block:: knitscript
-
-   in Leftward direction:{
-       tuck Front_Needles[0:width:2];
-   }
-
-The ``in direction`` block:
-* Sets the carriage pass direction
-* Groups multiple operations into a single carriage pass
-* Organizes operations to be sorted by the given direction
-
-Needle Selection
-~~~~~~~~~~~~~~~~
-
-.. code-block:: knitscript
-
-   Front_Needles[0:width:2]  // Even Needles 0 through 9 on front bed
-   Loops                   // All needles currently holding loops
-
-KnitScript provides convenient ways to select needles:
-- ``Front_Needles`` / ``Back_Needles``: All needles on a bed
-- ``Loops`` / ``Front_Loops`` / ``Back_Loops``: Needles with stitches
-- Array slicing: ``[start:end:step]`` like Python
+See :doc:`language_reference` for the complete list of needle sets.
 
 🔄 Adding Complexity
 --------------------
@@ -110,31 +82,29 @@ KnitScript provides convenient ways to select needles:
 Parameterized Patterns
 ~~~~~~~~~~~~~~~~~~~~~~
 
-Make your pattern configurable by accepting parameters from Python:
+Extra keyword arguments passed from Python are available as variables in the pattern:
 
 .. code-block:: python
 
-   # Python code
    knit_graph, machine = knit_script_to_knitout(
        pattern="stockinette.ks",
        out_file_name="custom_stockinette.k",
-       width=20,      # Inject width parameter
-       height=50      # Inject height parameter
+       width=20,
+       height=50,
    )
 
 .. code-block:: knitscript
 
-   // stockinette.ks - now uses injected parameters
-   // width and height are available from Python
-
+   // width and height are provided by Python
    with Carrier as c1:{
      in Leftward direction:{
-       tuck Front_Needles[0:width:2];
+       tuck Front_Needles[1:width:2];
      }
      in reverse direction:{
-       tuck Front_Needles[1:width: 2];
+       tuck Front_Needles[0:width:2];
      }
-     for _ in range(height):{  // Use injected height
+     releasehook;
+     for _ in range(height):{
        in reverse direction:{
          knit Loops;
        }
@@ -142,29 +112,27 @@ Make your pattern configurable by accepting parameters from Python:
    }
    cut c1;
 
-Adding Functions
-~~~~~~~~~~~~~~~~
+Functions
+~~~~~~~~~
 
-Create reusable components with functions:
+Functions make patterns reusable:
 
 .. code-block:: knitscript
 
    // Function for alternating tuck cast-on
    def alt_tuck_cast_on(width = 10):{
-       in Leftward direction:{
-         tuck Front_Needles[0:width:2];  // Even needles
-       }
-       in reverse direction:{
-         tuck Front_Needles[1:width:2];  // Odd needles
-       }
+     in Leftward direction:{
+       tuck Front_Needles[1:width:2];
+     }
+     in reverse direction:{
+       tuck Front_Needles[0:width:2];
+     }
    }
 
-   // Use the function
    with Carrier as c1:{
-     alt_tuck_cast_on(20);  // Cast on 20 stitches
-
-     // Main knitting
-     for row in range(50):{
+     alt_tuck_cast_on(20);
+     releasehook;
+     for row in range(5):{
        in reverse direction:{
          knit Loops;
        }
@@ -172,10 +140,12 @@ Create reusable components with functions:
    }
    cut c1;
 
-🎨 Multi-Sheet Knitting
------------------------
+KnitScript also ships a :doc:`standard library <standard_library>` of cast-ons, bind-offs, and stockinette helpers.
 
-For more complex patterns, try multi-sheet knitting:
+Multi-Sheet Knitting
+~~~~~~~~~~~~~~~~~~~~
+
+Gauge and sheets knit layered structures, such as a tube, without tracking transfers by hand:
 
 .. code-block:: knitscript
 
@@ -189,6 +159,7 @@ For more complex patterns, try multi-sheet knitting:
          tuck Front_Needles[0:width:2];
          tuck Back_Needles[1:width:2];
        }
+       releasehook;
      }
 
      // Back of tube (Sheet 1)
@@ -200,7 +171,7 @@ For more complex patterns, try multi-sheet knitting:
      }
 
      // Knit both layers
-     for _ in range(30):{
+     for _ in range(5):{
        with Sheet as s0:{
          in reverse direction:{ knit Loops; }
        }
@@ -211,43 +182,10 @@ For more complex patterns, try multi-sheet knitting:
    }
    cut c1;
 
-🔧 Development Workflow
------------------------
-
-1. **Install KnitScript**:
-
-   .. code-block:: bash
-
-      pip install knit-script
-
-2. **Create your first pattern**:
-
-   Create ``my_pattern.ks`` with your KnitScript code.
-
-3. **Test and iterate**:
-
-   .. code-block:: python
-
-      from knit_script import knit_script_to_knitout
-
-      # Test your pattern
-      try:
-          knit_graph, machine = knit_script_to_knitout(
-              pattern="my_pattern.ks",
-              out_file_name="output.k"
-          )
-          print("✅ Pattern compiled successfully!")
-      except Exception as e:
-          print(f"❌ Error: {e}")
-
-🎯 Next Steps
--------------
-
-Now that you have KnitScript installed:
-
-1. **Learn the syntax**: Read the :doc:`language_reference` for full documentation
-
-Need Help?
+Next Steps
 ----------
 
-- 📖 **Documentation**: Complete language reference in :doc:`language_reference`
+1. Learn the syntax in the :doc:`language_reference`.
+2. See every machine operation in :doc:`machine_operations`.
+3. Reuse common patterns from the :doc:`standard_library`.
+4. Control compilation from Python with the :doc:`python_api`.

@@ -23,21 +23,25 @@ knit-script
 
 KnitScript is a domain-specific programming language for writing V-bed knitting machine instructions.
 The language is loosely based on conventions from Python 3 but includes support for controlling a knitting machine.
-The code is interpreted into knitout which can then be processed into instructions for different types of knitting machines.
+The code is interpreted into `knitout <https://textiles-lab.github.io/knitout/knitout.html>`_ which can then be processed into instructions for different types of knitting machines.
 
 🧶 Overview
 -----------
 
-KnitScript is a domain-specific programming language designed to make knitting machine programming accessible and intuitive.
+KnitScript is designed to make knitting machine programming accessible and intuitive.
 While traditional knitout requires low-level instruction management, KnitScript provides:
 
-- **High-level abstractions** for common knitting patterns
-- **Automatic optimization** of needle operations and carriage passes
-- **Python-like syntax** familiar to programmers
-- **Multi-sheet support** for complex fabric structures
-- **Comprehensive error handling** with detailed diagnostics
+- **High-level abstractions** for common knitting patterns, such as carriage passes, transfers, and cast-ons.
+- **Python-like syntax** with functions, loops, conditionals, comprehensions, and imports.
+- **Automatic carrier management** that inhooks yarns when they are first used.
+- **Multi-sheet support** for layered structures such as tubes.
+- **Python integration** for passing variables into patterns and importing Python modules.
+- **Detailed error reporting** with the line of the KnitScript program that caused a failure.
 
-The language compiles to standard knitout format, making it compatible with any machine that supports the knitout specification.
+The language compiles to standard knitout, which is simulated on a `virtual knitting machine <https://pypi.org/project/virtual-knitting-machine/>`_ to produce a `knit graph <https://pypi.org/project/knit-graphs/>`_ of the fabric.
+
+Supports Python 3.12 through 3.14.
+See :doc:`installation` to get started.
 
 .. toctree::
    :maxdepth: 2
@@ -54,6 +58,8 @@ The language compiles to standard knitout format, making it compatible with any 
 
    language_reference
    machine_operations
+   standard_library
+   python_api
 
 .. toctree::
    :maxdepth: 4

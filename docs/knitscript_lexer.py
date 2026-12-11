@@ -35,6 +35,16 @@ class KnitScriptLexer(RegexLexer):
         "direction",
         "rightward",
         "leftward",
+        "Rightward",
+        "Leftward",
+        "Increasing",
+        "Front",
+        "Back",
+        "Left",
+        "Right",
+        "Forward",
+        "Backward",
+        "Decreasing",
         "reverse",
         "current",
         "across",
@@ -71,6 +81,7 @@ class KnitScriptLexer(RegexLexer):
         "Front_Slider_Loops",
         "Back_Slider_Loops",
         "Slider_Loops",
+        "Last_Pass",
     )
 
     tokens = {

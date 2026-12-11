@@ -6,7 +6,7 @@ KnitScript is part of a broader ecosystem of knitting software and research proj
 🧶 Northeastern ACT Lab Knitting Ecosystem
 ------------------------------------------
 
-KnitScript is developed as part of the Northeastern University ACT Lab's comprehensive knitting software ecosystem. These projects work together to provide end-to-end knitting machine programming capabilities.
+KnitScript, a general purpose machine knitting language, is developed as part of the Northeastern University ACT Lab's comprehensive knitting software ecosystem. These projects work together to provide end-to-end knitting machine programming capabilities.
 
 Core Knitting Libraries
 ~~~~~~~~~~~~~~~~~~~~~~~
@@ -25,19 +25,13 @@ Core Knitting Libraries
    - **Purpose**: Used to verify knitting operations and construct knit graphs.
    - **Repository**: `virtual-knitting-machine on PyPI <https://pypi.org/project/virtual-knitting-machine/>`_
 
-**knit-script** |ks_version|
-   A general purpose machine knitting langauge
-
-   - **Purpose**: Fully programmatic support to control knitting machines.
-   - **Repository**: `knit-script on PyPI <https://pypi.org/project/knit-script/>`_
-
 **knitout-interpreter** |knitout_interp_version|
    Knitout processing and execution framework.
 
    - **Purpose**: Processes and validates knitout instruction files
    - **Key Features**: Instruction parsing, carriage pass organization, error detection
    - **Integration**: Processes KnitScript's generated knitout output
-   - **Repository**: `knitout-interpreter on PyPI <https://pypi.org/project/knitout-interpreter/>`
+   - **Repository**: `knitout-interpreter on PyPI <https://pypi.org/project/knitout-interpreter/>`_
 
 Optimization and Analysis Tools
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -52,9 +46,6 @@ Optimization and Analysis Tools
 
 .. |knit_graphs_version| image:: https://img.shields.io/pypi/v/knit-graphs.svg
    :target: https://pypi.org/project/knit-graphs/
-
-.. |ks_version| image:: https://img.shields.io/pypi/v/knit-script.svg
-   :target: https://pypi.org/project/knit-script/
 
 .. |vkm_version| image:: https://img.shields.io/pypi/v/virtual-knitting-machine.svg
    :target: https://pypi.org/project/virtual-knitting-machine/

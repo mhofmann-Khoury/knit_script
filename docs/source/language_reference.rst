@@ -2,9 +2,13 @@ Language Reference
 ==================
 
 Complete syntax reference for the KnitScript programming language.
+Machine instructions (``knit``, ``xfer``, ``drop``, gauge, sheets, and so on) are covered in :doc:`machine_operations`.
 
 📝 Basic Syntax
 ---------------
+
+Statements end with a semicolon, and blocks of statements are wrapped in curly braces.
+Whitespace and indentation are not significant.
 
 Comments
 ~~~~~~~~
@@ -36,27 +40,27 @@ Variables are dynamically typed following Python conventions:
 String Formatting
 ~~~~~~~~~~~~~~~~~
 
-KnitScript supports Python-style f-string formatting:
+KnitScript supports Python-style f-strings:
 
 .. code-block:: knitscript
 
    name = "scarf";
    width = 20;
-   print f"Knitting {name} with {width} stitches";
+   message = f"Knitting {name} with {width} stitches";
 
    // Multi-expression formatting
    message = f"Pattern: {name}, Width: {width}, Total: {width * 2}";
 
-List and Dictionary Comprehension
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Comprehensions
+~~~~~~~~~~~~~~
 
-You can construct lists and dictionaries using python style comprehensions:
+Lists and dictionaries can be built with Python-style comprehensions:
 
 .. code-block:: knitscript
 
-    every_other_loop = [l for l in Loops[::2]];
-    dictionary_of_loops = {fl:Back_Needles[fl.position] for fl in Front_Loops};
-	list_with_condition = [bl for bl in Back_Loops if bl.position % 2 == 0];
+   every_other_loop = [l for l in Loops[::2]];
+   dictionary_of_loops = {fl:Back_Needles[fl.position] for fl in Front_Loops};
+   list_with_condition = [bl for bl in Back_Loops if bl.position % 2 == 0];
 
 🔧 Variables and Scoping
 ------------------------
@@ -69,18 +73,36 @@ Variables declared in functions are local to that scope:
 .. code-block:: knitscript
 
    def knit_rectangle(width, height):{
-       row_count = 0;  // Local variable
-       for row in range(height):{
-           in reverse direction:{ knit Loops; }
-           row_count += row_count + 1;
-       }
-       return row_count;
+      row_count = 0;  // Local variable
+      for row in range(height):{
+          in reverse direction:{ knit Loops; }
+          row_count = row_count + 1;
+      }
+      return row_count;
    }
+
+Global Variables
+~~~~~~~~~~~~~~~~
+
+Prefix an assignment with ``global`` to declare a variable in the global scope, where every function can read and update it:
+
+.. code-block:: knitscript
+
+   // Declare a variable in the global scope
+   global stitch_count = 0;
+
+   def add_stitches(n):{
+       global stitch_count = stitch_count + n; // update the global from inside a function
+   }
+
+   add_stitches(5);
+   add_stitches(3);
+   assert stitch_count == 8, "Both calls updated the global";
 
 Machine State Variables
 ~~~~~~~~~~~~~~~~~~~~~~~
 
-Special variables control machine configuration:
+Special variables control the machine configuration:
 
 .. code-block:: knitscript
 
@@ -89,34 +111,38 @@ Special variables control machine configuration:
    Carrier = c1;      // Active carrier
    Racking = 0.0;     // Bed alignment. Negative values are leftward. Positive values are rightward.
 
+See :doc:`machine_operations` for how each of these is used.
+
 🎛️ Control Flow
 ---------------
 
 Conditionals
-~~~~~~~~~~~~
-
-Standard if-else statements:
+~~~~~~~~~~~~~~
 
 .. code-block:: knitscript
 
+   width = 5;
    if width > 20:{
-       print "Wide pattern";
+      return "Wide pattern";
    }
    elif width > 10:{
-       print "Medium pattern";
+      return "Medium pattern";
    }
    else:{
-       print "Narrow pattern";
+      return "Narrow pattern";
    }
+
+A ``return`` outside of a function ends the program and gives the value back to Python (see :doc:`python_api`).
 
 Loops
 ~~~~~
 
-**For loops** with ranges:
+**For loops** iterate over ranges and collections:
 
 .. code-block:: knitscript
 
    // Range-based iteration
+   Carrier = c1;
    for row in range(10):{
        in reverse direction:{ knit Loops; }
    }
@@ -132,14 +158,16 @@ Loops
        print f"Position: {x}, {y}";
    }
 
-**While loops**:
+**While loops** repeat while a condition holds:
 
 .. code-block:: knitscript
 
+   Carrier = c1;
+   height = 10;
    row = 0;
    while row < height:{
        in reverse direction:{ knit Loops; }
-       row = row+1;
+       row = row + 1;
    }
 
 🔨 Functions
@@ -148,11 +176,13 @@ Loops
 Function Definition
 ~~~~~~~~~~~~~~~~~~~
 
+Parameters may have default values:
+
 .. code-block:: knitscript
 
    // Function with parameters and defaults
    def cable_cross(width = 4, cable_dir = "right"):{
-       if dir == "cable_dir":{
+       if cable_dir == "right":{
            xfer Front_Needles[0:width/2] 2 to Right to back bed;
        }
        else:{
@@ -170,6 +200,7 @@ Function Calls
 
 .. code-block:: knitscript
 
+   Carrier = c1;
    // Call with positional arguments
    cable_cross(8);
 
@@ -193,52 +224,23 @@ Return Values
    extra = calculate_remainder(40, 6);
    print f"Pattern has {extra} extra stitches";
 
-🧶 Machine Operations
----------------------
+📦 Imports
+----------
 
-Basic Stitching
-~~~~~~~~~~~~~~~
-
-.. code-block:: knitscript
-
-   // Knit all loops in Rightward direction
-   in Rightward direction:{ knit Loops; }
-
-   // Knit and Tuck specific needles
-   in Leftward direction:{
-       knit Front_Needles[0:10];
-       tuck Back_Needles[5:15];
-   }
-
-
-Transfer Operations
-~~~~~~~~~~~~~~~~~~~
+``import`` loads Python modules, KnitScript modules from the :doc:`standard library <standard_library>`, and ``.ks`` files that sit in the same directory as the pattern being run.
+The module is accessed by name (or by alias with ``as``):
 
 .. code-block:: knitscript
 
-   // Direct across-bed transfers
-   xfer Loops across;
+   // Import a module from the KnitScript standard library
+   import cast_ons;
+   Carrier = c1;
+   cast_ons.alt_tuck_cast_on(10, knit_lines=1, tuck_lines=1);
 
-   // Direct across-bed to a specified bed.
-   xfer Front_Loops across to Back bed;
-
-   // Offset transfers
-   xfer Front_Needles[0:10] 2 to Right to Back bed;
-   xfer Back_Needles[10:20] 1 to Left to Front bed;
-
-   // Transfer to sliders
-   xfer Front_Loops across sliders;
-
-Drop Operations
-~~~~~~~~~~~~~~~
-
-.. code-block:: knitscript
-
-   // Drop specific needles
-   drop Front_Needles[0:5];
-
-   // Drop all loops on a bed
-   drop Back_Loops;
+   // Import a Python module under an alias
+   import random as rnd;
+   pick = rnd.randint(1, 6);
+   assert pick >= 1;
 
 🎯 Needle Selection
 -------------------
@@ -246,27 +248,34 @@ Drop Operations
 Built-in Needle Sets
 ~~~~~~~~~~~~~~~~~~~~
 
-KnitScript provides convenient needle set variables:
+KnitScript provides these needle-set variables:
 
-.. code-block:: knitscript
+.. list-table::
+   :widths: 30 70
+   :header-rows: 1
 
-   Front_Needles      // All front bed needles
-   Back_Needles       // All back bed needles
-   Front_Sliders      // All front slider needles
-   Back_Sliders       // All back slider needles
+   * - Variable
+     - Contents
+   * - ``Front_Needles``, ``Back_Needles``
+     - All needles on the front or back bed
+   * - ``Front_Sliders``, ``Back_Sliders``
+     - All slider needles on the front or back bed
+   * - ``Needles``
+     - All needles (front then back)
+   * - ``Sliders``
+     - All slider needles (front then back)
+   * - ``Loops``
+     - All needles holding loops (front bed loops, then back bed loops)
+   * - ``Front_Loops``, ``Back_Loops``
+     - Needles holding loops on the front or back bed
+   * - ``Slider_Loops``
+     - All loops on slider beds (front then back)
+   * - ``Front_Slider_Loops``, ``Back_Slider_Loops``
+     - All loops on the front or back slider bed
+   * - ``Last_Pass``
+     - The needles used in the last carriage pass, in order of operation. A transfer pass produces a dictionary from start needles to target needles.
 
-   Loops              // All needles with loops (set starts with front bed loops, then back bed loops
-   Front_Loops        // Front needles with loops
-   Back_Loops         // Back needles with loops
-
-   Slider_Loops       // All loops on slider beds (front then back)
-   Front_Slider_Loops // All loops on front slider bed
-   Back_Slider_Loops  // All loops on back slider bed
-
-   Needles            // All needles (front then back)
-   Sliders            // All slider needles (front then back)
-
-   Last_Pass          // The needles involved in the last carriage pass in the order of operation. Xfer passes produce a dictionary of start-needles to target needles
+Needles are also written directly as ``f1`` (front bed, needle 1), ``b3`` (back bed), ``fs2`` (front slider), and ``bs2`` (back slider).
 
 Array Slicing
 ~~~~~~~~~~~~~
@@ -275,11 +284,11 @@ Use Python-style slicing to select needle ranges:
 
 .. code-block:: knitscript
 
-   Front_Needles[0:10]     // Needles 0-9
-   Front_Needles[5:]       // Needle 5 to end
-   Front_Needles[:15]      // Start to needle 14
-   Front_Needles[::2]      // Every other needle
-   Front_Needles[1:20:3]   // Every 3rd needle from 1 to 19
+   print Front_Needles[0:10];     // Needles 0-9
+   print Front_Needles[5:];       // Needle 5 to end
+   print Front_Needles[:15];      // Start to needle 14
+   print Front_Needles[::2];      // Every other needle
+   print Front_Needles[1:20:3];   // Every 3rd needle from 1 to 19
 
 🔄 Advanced Control Flow
 ------------------------
@@ -299,6 +308,8 @@ Exception Handling
 Assertions
 ~~~~~~~~~~
 
+An assertion with a failing condition stops the program with an ``AssertionError`` carrying the optional message:
+
 .. code-block:: knitscript
 
    // Validate assumptions
@@ -309,14 +320,14 @@ Assertions
 With Statements
 ~~~~~~~~~~~~~~~
 
-Temporarily change variables:
+``with`` temporarily changes machine state variables and restores them when the block ends:
 
 .. code-block:: knitscript
 
    // Temporarily change machine settings
    with Racking as 1.0, Carrier as 1:{
-       xfer Front_Loops across to back bed;
-       in reverse direction:{ knit Loops; }
+      xfer Front_Loops across to back bed;
+      in reverse direction:{ knit Loops; }
    }
    // Racking and Sheet automatically restored
 
@@ -340,23 +351,27 @@ Comparison Operators
 
 .. code-block:: knitscript
 
-   a == b    // Equal
-   a != b    // Not equal
-   a < b     // Less than
-   a <= b    // Less than or equal
-   a > b     // Greater than
-   a >= b    // Greater than or equal
-   a is b    // Identity comparison
-   a in b    // Membership test
+   a = 1;
+   b = 2;
+   assert a != b;
+   assert a < b;
+   assert a <= b;
+   assert not (a > b);
+   assert not (a >= b);
+   assert a is a;
+   assert a in [1, 2, 3];
+   assert (a == b) == False;
+
+``==`` tests equality, ``!=`` inequality, ``<``, ``<=``, ``>``, ``>=`` order, ``is`` identity, and ``in`` membership.
 
 Logical Operators
 ~~~~~~~~~~~~~~~~~
 
 .. code-block:: knitscript
 
-   True and False   // Logical AND: False
-   True or False    // Logical OR: True
-   not True         // Logical NOT: False
+   assert (True and False) == False;
+   assert (True or False) == True;
+   assert (not True) == False;
 
 Short-Circuit Evaluation
 ^^^^^^^^^^^^^^^^^^^^^^^^
@@ -376,16 +391,13 @@ Like Python, the result is the deciding operand itself, not necessarily a boolea
        return w > 0;
    }
 
-   False and check_width(5)   // False: check_width is never called
-   True or check_width(5)     // True: check_width is never called
-   True and check_width(5)    // Calls check_width and returns its result
-   0 and check_width(5)       // 0: the falsy left-hand value is returned, not False
-   5 or check_width(5)        // 5: the truthy left-hand value is returned, not True
+   False and check_width(5);   // check_width is never called
+   True or check_width(5);     // check_width is never called
+   True and check_width(5);    // Calls check_width and returns its result
+   assert (0 and check_width(5)) == 0;   // the falsy left-hand value is returned, not False
+   assert (5 or check_width(5)) == 5;    // the truthy left-hand value is returned, not True
 
-This allows guarding an operation that would otherwise fail:
-
-.. code-block:: knitscript
-
+   items = [];
    assert len(items) == 0 or items[0] > 0;   // items[0] is only read when items is not empty
 
 Comparison chains short-circuit the same way: in ``a < b < c``, ``c`` is not evaluated if ``a < b`` is false.
@@ -409,10 +421,10 @@ Wrapping a comparison in parentheses stops the chaining, so ``(a < b) == c`` com
 
 .. code-block:: knitscript
 
-   2 / 4 * 3 == 1.5      // Same level, evaluated left to right
-   -2 ^ 2 == -4          // Exponent binds tighter than unary minus
-   not 1 in [2]          // Same as not (1 in [2])
-   1 < 2 == True         // Chained: (1 < 2) and (2 == True)
+   assert 2 / 4 * 3 == 1.5;      // Same level, evaluated left to right
+   assert -2 ^ 2 == -4;          // Exponent binds tighter than unary minus
+   assert not 1 in [2];          // Same as not (1 in [2])
+   assert 1 < 2 == 2;            // Chained: (1 < 2) and (2 == 2)
 
 🎨 Data Structures
 ------------------
@@ -435,8 +447,16 @@ Lists
    // List comprehensions
    even_nums = [x for x in range(10) if x % 2 == 0];
 
+The ``*`` operator unpacks a list into function arguments:
+
+.. code-block:: knitscript
+
+   sizes = [2, 4, 6];
+   biggest = max(*sizes);
+   assert biggest == 6;
+
 Dictionaries
-~~~~~~~~~~~~
+~~~~~~~~~~~~~~
 
 .. code-block:: knitscript
 
@@ -453,13 +473,13 @@ Dictionaries
 🔍 Built-in Functions
 ---------------------
 
-Common Functions
-~~~~~~~~~~~~~~~~
+Python's built-in functions are available in KnitScript:
 
 .. code-block:: knitscript
 
    // Output and debugging
    print("Hello, Python!"); // Will print to Python console only
+   width = 10;
    print f"Width: {width}"; // Will print to python console and into the knitout code.
 
    // Type checking from Python Standard Library
@@ -483,10 +503,12 @@ Common Functions
      - Syntax
    * - Variable
      - ``variable_name = value;``
+   * - Global variable
+     - ``global variable_name = value;``
    * - Function
      - ``def name(params):{ body }``
    * - If statement
-     - ``if condition:{ block } else:{ block }``
+     - ``if condition:{ block } elif condition:{ block } else:{ block }``
    * - For loop
      - ``for var in iterable:{ block }``
    * - While loop
@@ -495,10 +517,12 @@ Common Functions
      - ``try:{ block } catch Type as var:{ block }``
    * - With statement
      - ``with Variable as value:{ block }``
+   * - Import
+     - ``import module as alias;``
    * - Carriage pass
-     - ``in direction:{ operations; }``
+     - ``in <direction> direction:{ operations; }``
    * - Transfer
-     - ``xfer needles distance direction to bed;``
+     - ``xfer needles across;`` or ``xfer needles distance to side;``
    * - Drop
      - ``drop needles;``
 
