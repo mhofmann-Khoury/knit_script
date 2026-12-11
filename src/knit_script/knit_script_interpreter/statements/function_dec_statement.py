@@ -72,27 +72,34 @@ class Function_Signature:
             NameError: If an unexpected keyword argument is provided that doesn't match any parameter name.
             TypeError: If required parameters are missing values after processing all arguments and defaults.
         """
+        # Arguments are evaluated in the caller's scope, before entering the function scope.
+        positional: list[tuple[str, Any, bool]] = []  # (parameter name, value, fills the parameter)
+        for param, exp in zip(self._parameter_names, args, strict=False):
+            if isinstance(exp, Assignment):  # passed keyword argument
+                key = exp.variable_name
+                if key not in self._parameter_names:
+                    raise NameError(f"Unexpected key {key} given to function {self._name}")
+                positional.append((key, exp.value(context), False))
+            else:
+                positional.append((param, exp.evaluate(context), True))
+        keyword_values: list[tuple[str, Any]] = []
+        for assignment in kwargs:
+            key = assignment.variable_name
+            if key not in self._parameter_names:
+                raise NameError(f"Unexpected key {key} given to function {self._name}")
+            keyword_values.append((key, assignment.value(context)))
+
         context.enter_sub_scope(function_name=self._name, module_scope=self._module_scope)  # enter function scope
         filled_params = set()
         for param, arg in self._defaults.items():  # assign defaults, may get overridden
             context.variable_scope[param] = arg
             filled_params.add(param)
-        for param, exp in zip(self._parameter_names, args, strict=False):
-            if isinstance(exp, Assignment):  # passed keyword argument
-                key = exp.variable_name
-                arg = exp.value(context)
-                if key not in self._parameter_names:
-                    raise NameError(f"Unexpected key {key} given to function {self._name}")
-                context.variable_scope[key] = arg
-            else:
-                arg = exp.evaluate(context)
-                context.variable_scope[param] = arg
+        for param, arg, fills in positional:
+            context.variable_scope[param] = arg
+            if fills:
                 filled_params.add(param)
-        for assignment in kwargs:
-            key = assignment.variable_name
-            if key not in self._parameter_names:
-                raise NameError(f"Unexpected key {key} given to function {self._name}")
-            assignment.assign_value(context)
+        for key, arg in keyword_values:
+            context.variable_scope[key] = arg
             filled_params.add(key)
         missing_parameters = [p for p in self._parameter_names if p not in filled_params]
         if len(missing_parameters) > 0:

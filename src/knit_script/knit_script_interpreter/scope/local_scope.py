@@ -136,14 +136,16 @@ class Knit_Script_Scope:
     def module_scope(self) -> Knit_Script_Scope | None:
         """
         Returns:
-            Knit_Script_Scope: The module scope for this variable scope.
+            Knit_Script_Scope | None: The module scope for this variable scope. A module scope is its own module scope. None if this scope does not belong to any module.
         """
-        if self._module_scope is not None:
+        if self._is_module:
+            return self
+        elif self._module_scope is not None:
             return self._module_scope
         elif self._parent is None:
             return None
         else:  # Recurse to find the module of the parent scope
-            return self._parent._module_scope
+            return self._parent.module_scope
 
     @property
     def returned(self) -> bool:
@@ -461,7 +463,15 @@ class Knit_Script_Scope:
             bool: True if the variable exists in any accessible scope.
         """
         value, exists = self.get_value_from_python_scope(key)
-        return exists or key in self._globals or self.has_local(key)
+        if exists or key in self._globals or self.has_local(key):
+            return True
+        scope: Knit_Script_Scope | None = self
+        while scope is not None:  # Names defined in the module of a function are accessible to it.
+            module_scope = scope.module_scope
+            if module_scope is not None and key in module_scope._variables:
+                return True
+            scope = scope._parent
+        return False
 
     def __getitem__(self, variable_name: str) -> Any:
         """
@@ -471,8 +481,8 @@ class Knit_Script_Scope:
             1. The machine scope.
             2. Python scope.
             3. Local scope
-            4. Modules owned by the local scope.
-            5. A parent scope or any of its modules.
+            4. The module in which the local scope (function) was defined.
+            5. A parent scope, followed by that scope's module. The search ends at a module scope or at a function defined in a module, so a module never sees the variables of its importer or caller.
             6. The Global Scope.
 
         Args:
@@ -499,8 +509,13 @@ class Knit_Script_Scope:
                 if is_global:
                     warnings.warn(Shadows_Global_Variable_Warning(variable_name), stacklevel=1)
                 return scope._variables[variable_name]
-            elif scope.module_scope is not None and variable_name in scope.machine_scope:
-                return scope.module_scope[variable_name]
+            module_scope = scope.module_scope
+            if module_scope is not None and module_scope is not scope and variable_name in module_scope._variables:  # Names resolve in the module that defined the function.
+                if is_global:
+                    warnings.warn(Shadows_Global_Variable_Warning(variable_name), stacklevel=1)
+                return module_scope._variables[variable_name]
+            if scope.is_module or (scope.is_function and scope._module_scope is not None):  # Do not look through to the scope that imported or called this module.
+                break
             scope = scope._parent
         if is_global:
             return self._globals[variable_name]

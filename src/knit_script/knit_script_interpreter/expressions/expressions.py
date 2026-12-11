@@ -33,6 +33,7 @@ class Expression(KS_Element):
             parser_node (LRStackNode): The parser node from the parse tree that created this expression.
         """
         super().__init__(parser_node)
+        self.is_parenthesized: bool = False
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
         """Automatically wrap evaluate methods in subclasses with appropriate error handling decorator.

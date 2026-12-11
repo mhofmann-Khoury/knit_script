@@ -149,7 +149,9 @@ class Attribute_Accessor_Expression(Expression):
         """
         parent = self._evaluate_parent(context)
         if isinstance(self.attribute, Variable_Expression):  # variable name, access directly from parent instance
-            attr = getattr(parent, self.attribute.variable_name)
+            name = self.attribute.variable_name
+            # variables defined in an imported knitscript module are read from its scope
+            attr = parent[name] if isinstance(parent, Knit_Script_Scope) and parent.has_local(name, stop_at_module=True) else getattr(parent, name)
             return attr.evaluate(context) if isinstance(attr, Expression) else attr
         elif isinstance(self.attribute, Needle_Set_Expression):  # get needle set from machine or sheet specification
             kp_set = Needle_Sets[self.attribute.set_str]

@@ -1,5 +1,4 @@
-"""Module contains knitscript exceptions that are raised when violating knitting specific logic in a knitscript program.
-"""
+"""Module contains knitscript exceptions that are raised when violating knitting specific logic in a knitscript program."""
 
 from __future__ import annotations
 

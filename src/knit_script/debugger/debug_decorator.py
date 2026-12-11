@@ -4,16 +4,14 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from functools import wraps
-from typing import ParamSpec, TypeVar, cast
+from typing import cast
 
 from knit_script.debugger.debug_protocol import Debuggable_Element, Knit_Script_Debuggable_Protocol
 
 # Type variables for the decorator
-_P = ParamSpec("_P")  # Captures all parameters for methods that start with the instruction
-_R = TypeVar("_R")  # Captures return type for methods that start with the instruction
 
 
-def debug_knitscript_statement(execution_method: Callable[_P, _R]) -> Callable[_P, _R]:
+def debug_knitscript_statement[**P, R](execution_method: Callable[P, R]) -> Callable[P, R]:
     """
     Decorates execution methods of knit script statements so that the knit script debugger can act using the standard Python Debugger.
 
@@ -26,7 +24,7 @@ def debug_knitscript_statement(execution_method: Callable[_P, _R]) -> Callable[_
     """
 
     @wraps(execution_method)
-    def wrap_with_knitscript_debug(*_args: _P.args, **_kwargs: _P.kwargs) -> _R:
+    def wrap_with_knitscript_debug(*_args: P.args, **_kwargs: P.kwargs) -> R:
         """
         Args:
             *_args:

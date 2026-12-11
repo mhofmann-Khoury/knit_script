@@ -2,8 +2,6 @@ from unittest import TestCase
 
 from resources.interpret_test_ks import interpret_test_ks
 
-from knit_script.knit_script_interpreter.knitscript_logging.knitscript_logger import Knit_Script_Logger
-
 
 class TestOperator_Expression(TestCase):
     def test_negation(self):

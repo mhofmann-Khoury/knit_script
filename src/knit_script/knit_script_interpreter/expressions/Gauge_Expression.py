@@ -57,7 +57,7 @@ class Gauge_Expression(Expression):
         sheet = self._sheet.evaluate(context)
         gauge = self._gauge.evaluate(context)
         if sheet is None:
-            sheet = context.sheet
+            sheet = context.sheet.sheet
         if gauge is None:
             gauge = context.gauge
         if sheet >= gauge:

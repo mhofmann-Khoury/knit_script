@@ -104,7 +104,7 @@ statement: assertion {10}
 
 assignment: var_name=identifier "=" exp=expression;
 
-negation: "not" exp=expression;
+negation: "not" exp=expression {3};
 
 
 direction_exp: "Leftward" | "Rightward"
@@ -165,20 +165,21 @@ gauge_exp: sheet_exp=expression "of" gauge=expression "sheets";
 
 expression: expression "or" expression   {left, 1}
           | expression "and" expression  {left, 2}
-          | expression "is" "not"? expression {left, 3}
-          | expression "in" expression   {left, 3}
-          | expression "not" "in" expression {left, 3}
-          | expression "<" expression    {left, 3}
-          | expression "<=" expression   {left, 3}
-          | expression ">" expression    {left, 3}
-          | expression ">=" expression   {left, 3}
-          | expression "==" expression   {left, 3}
-          | expression "!=" expression   {left, 3}
-          | expression "+" expression    {left, 4}
-          | expression "-" expression    {left, 4}
-          | expression "%" expression    {left, 5}
+          | expression "is" "not"? expression {left, 4}
+          | expression "in" expression   {left, 4}
+          | expression "not" "in" expression {left, 4}
+          | expression "<" expression    {left, 4}
+          | expression "<=" expression   {left, 4}
+          | expression ">" expression    {left, 4}
+          | expression ">=" expression   {left, 4}
+          | expression "==" expression   {left, 4}
+          | expression "!=" expression   {left, 4}
+          | expression "+" expression    {left, 5}
+          | expression "-" expression    {left, 5}
+          | expression "%" expression    {left, 6}
           | expression "/" expression    {left, 6}
-          | expression "*" expression    {left, 7}
+          | expression "*" expression    {left, 6}
+          | "-" expression               {7}
           | expression "^" expression    {right, 8}
           | negation {1}
           | gauge_exp {1}
@@ -210,8 +211,8 @@ CorNC: Comment | NotComment | WS;
 
 
 terminals
-float_exp: /-?[0-9]*(\.?[0-9]+)?/;
-int_exp: /-?[0-9]+/ {prefer};
+float_exp: /[0-9]*(\.?[0-9]+)?/;
+int_exp: /[0-9]+/ {prefer};
 comma: ",";
 colon: ":";
 dot: /\./;

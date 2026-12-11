@@ -358,6 +358,62 @@ Logical Operators
    True or False    // Logical OR: True
    not True         // Logical NOT: False
 
+Short-Circuit Evaluation
+^^^^^^^^^^^^^^^^^^^^^^^^
+
+``and`` and ``or`` follow Python's short-circuit rules: the right-hand operand is only evaluated if the left-hand operand does not already decide the result.
+
+* ``a and b`` returns ``a`` without evaluating ``b`` if ``a`` is falsy (``False``, ``0``, ``None``, ``""``, ``[]``, ...). Otherwise, it returns ``b``.
+* ``a or b`` returns ``a`` without evaluating ``b`` if ``a`` is truthy. Otherwise, it returns ``b``.
+
+The skipped operand is never executed, so any function calls or errors in it do not happen.
+Like Python, the result is the deciding operand itself, not necessarily a boolean.
+
+.. code-block:: knitscript
+
+   def check_width(w):{
+       print "checking";
+       return w > 0;
+   }
+
+   False and check_width(5)   // False: check_width is never called
+   True or check_width(5)     // True: check_width is never called
+   True and check_width(5)    // Calls check_width and returns its result
+   0 and check_width(5)       // 0: the falsy left-hand value is returned, not False
+   5 or check_width(5)        // 5: the truthy left-hand value is returned, not True
+
+This allows guarding an operation that would otherwise fail:
+
+.. code-block:: knitscript
+
+   assert len(items) == 0 or items[0] > 0;   // items[0] is only read when items is not empty
+
+Comparison chains short-circuit the same way: in ``a < b < c``, ``c`` is not evaluated if ``a < b`` is false.
+
+Operator Precedence
+~~~~~~~~~~~~~~~~~~~
+
+Operators follow Python's order of operations. From loosest to tightest binding:
+
+#. ``or``
+#. ``and``
+#. ``not``
+#. Comparisons: ``==``, ``!=``, ``<``, ``<=``, ``>``, ``>=``, ``is``, ``is not``, ``in``, ``not in``
+#. ``+``, ``-`` (left-associative)
+#. ``*``, ``/``, ``%`` (same level, left-associative)
+#. Unary ``-``
+#. ``^`` (exponentiation, right-associative)
+
+Comparisons chain as in Python: ``a < b == c`` means ``a < b and b == c``, and each operand is evaluated once.
+Wrapping a comparison in parentheses stops the chaining, so ``(a < b) == c`` compares the boolean result of ``a < b`` to ``c``.
+
+.. code-block:: knitscript
+
+   2 / 4 * 3 == 1.5      // Same level, evaluated left to right
+   -2 ^ 2 == -4          // Exponent binds tighter than unary minus
+   not 1 in [2]          // Same as not (1 in [2])
+   1 < 2 == True         // Chained: (1 < 2) and (2 == True)
+
 🎨 Data Structures
 ------------------
 

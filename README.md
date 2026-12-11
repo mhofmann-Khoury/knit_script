@@ -82,9 +82,11 @@ pre-commit install
 ```knitscript
 width = 10; // Basic variable declaration
 with Carrier as c1:{ // Carrier is a reserved variable used to set the active working carrier in the code.
+
   in Leftward direction:{  // Directed Carriage pass statements are used to specify the direction of multiple needle operations.
-    tuck Front_Needles[0::width]; // tucks are applied to a given list of needles on the front bed.
+    tuck Front_Needles[0:width]; // tucks are applied to a given list of needles on the front bed.
   }
+
   in reverse direction:{ // the reverse keyword is used to keep track of the relative direction of the carriage.
     tuck Front_Needles[1:width];
   }
@@ -102,15 +104,17 @@ with Carrier as c1:{ // Carrier is a reserved variable used to set the active wo
 from knit_script.interpret_knit_script import knit_script_to_knitout
 
 # Convert to knitout
-knit_graph, machine = knit_script_to_knitout( pattern="stockinette.ks", out_file_name="stockinette.k", pattern_is_filename=False)
+knit_graph, machine = knit_script_to_knitout( pattern="stockinette.ks", out_file_name="stockinette.k", pattern_is_filename=True)
 ```
 
 ### Patterns with Arguments from Python
 ```knitscript
 with Carrier as c1:{ // Carrier is a reserved variable used to set the active working carrier in the code.
+
   in Leftward direction:{  // Directed Carriage pass statements are used to specify the direction of multiple needle operations.
-    tuck Front_Needles[0::width]; // tucks are applied to a given list of needles on the front bed.
+    tuck Front_Needles[0:width]; // tucks are applied to a given list of needles on the front bed.
   }
+
   in reverse direction:{ // the reverse keyword is used to keep track of the relative direction of the carriage.
     tuck Front_Needles[1:width];
   }
@@ -121,6 +125,7 @@ with Carrier as c1:{ // Carrier is a reserved variable used to set the active wo
     }
   }
 }
+
 cut c1; // The cut operation will outhook the given carrier.
 ```
 ```python
@@ -128,7 +133,7 @@ cut c1; // The cut operation will outhook the given carrier.
 from knit_script.interpret_knit_script import knit_script_to_knitout
 
 # Convert to knitout
-knit_graph, machine = knit_script_to_knitout( pattern="stockinette.ks", out_file_name="stockinette.k", pattern_is_filename=False,
+knit_graph, machine = knit_script_to_knitout( pattern="stockinette.ks", out_file_name="stockinette.k", pattern_is_filename=True,
                                               width=10, height=10)
 ```
 Variables from the python environment can be directly loaded into the file, allowing for parameterized runs of the code.
@@ -350,18 +355,18 @@ KnitScript includes a standard library which we continue to expand with common f
 ## 📋 Dependencies
 
 ### Runtime Dependencies
-- `python` >= 3.9
-- `parglare` ^0.18.0 - Parser generator for KnitScript grammar
-- `knit-graphs` ^0.0.6 - Knitting graph data structures
-- `virtual-knitting-machine` ^0.0.13 - Virtual machine simulation
-- `knitout-interpreter` ^0.0.5 - Knitout processing and execution
+- `python` >= 3.12, < 3.15
+- `parglare` >= 0.21.1 - Parser generator for KnitScript grammar
+- `knit-graphs` >= 0.2.0 - Knitting graph data structures
+- `virtual-knitting-machine` >= 0.1.0 - Virtual machine simulation
+- `knitout-interpreter` >= 0.2.0 - Knitout processing and execution
 
 ### Development Dependencies
-- `mypy` ^1.0.0 - Static type checking
-- `pytest` ^7.0.0 - Testing framework
-- `pre-commit` ^3.0.0 - Code quality hooks
-- `sphinx` ^5.0.0 - Documentation generation
-- `black` ^22.0.0 - Code formatting
+- `pytest` - Testing framework
+- `mypy` - Static type checking
+- `ruff`, `black`, `isort` - Linting and code formatting
+- `pre-commit` - Code quality hooks
+- `sphinx` - Documentation generation
 
 ## 📄 License
 

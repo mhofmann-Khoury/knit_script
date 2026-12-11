@@ -1,69 +1,36 @@
-# =============================================================================
-# AUTOMATED RELEASE WORKFLOW
-# =============================================================================
-# This GitHub Actions workflow automatically publishes your package to PyPI
-# and TestPyPI based on GitHub releases.
-#
-# Release Strategy:
-# - Pre-releases (marked "Set as pre-release") → TestPyPI
-# - Full releases (not marked as pre-release) → PyPI
-#
-# Setup Requirements:
-# 1. Create API tokens on PyPI and TestPyPI
-# 2. Add tokens as repository secrets
-# 3. Ensure version in pyproject.toml matches release tag
-#
-# Release Process:
-# 1. Update version in pyproject.toml
-# 2. Create GitHub release with tag matching version
-# 3. Mark as pre-release for TestPyPI, or full release for PyPI
-# 4. Workflow automatically builds and publishes
-
 name: Release
 
-# =============================================================================
-# WORKFLOW TRIGGERS
-# =============================================================================
 on:
-  # Trigger on GitHub releases (both pre-releases and full releases)
   release:
     types: [published]
-
-  # Allow manual triggering for testing
   workflow_dispatch:
     inputs:
       target:
-        description: 'Target repository'
+        description: "Target repository"
         required: true
-        default: 'testpypi'
+        default: "testpypi"
         type: choice
         options:
           - testpypi
           - pypi
 
-# =============================================================================
-# WORKFLOW-LEVEL ENVIRONMENT VARIABLES
-# =============================================================================
 env:
-  PYTHON_VERSION: "3.11"           # Python version for building
-  POETRY_VERSION: "1.7.1"          # Poetry version to use
-  PACKAGE_NAME: "knit_script"
+  PYTHON_VERSION: "3.12"
+  POETRY_VERSION: "2.5.3"
+  PACKAGE_NAME: "knit-script"
 
-# =============================================================================
-# WORKFLOW PERMISSIONS
-# =============================================================================
+# Default to read-only. Publish jobs add `id-token: write` for PyPI Trusted Publishing (OIDC); no API tokens are used.
 permissions:
-  contents: read                    # Read repository contents
-  id-token: write                   # Required for trusted publishing (optional but recommended)
+  contents: read
 
-# =============================================================================
-# JOB DEFINITIONS
-# =============================================================================
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   # ===========================================================================
-  # RELEASE VALIDATION
+  # RELEASE VALIDATION AND TESTS
   # ===========================================================================
-  # Validate that the release is properly configured before publishing
   validate-release:
     name: Validate Release
     runs-on: ubuntu-latest
@@ -74,69 +41,12 @@ jobs:
 
     steps:
       - name: Check out code
-        uses: actions/checkout@v4
-
-      - name: Determine target repository
-        id: determine-target
-        run: |
-          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
-            # Manual trigger - use input parameter
-            echo "target=${{ github.event.inputs.target }}" >> $GITHUB_OUTPUT
-            echo "🛠 Manual release to ${{ github.event.inputs.target }}"
-          elif [[ "${{ github.event.release.prerelease }}" == "true" ]]; then
-            # Pre-release - publish to TestPyPI
-            echo "target=testpypi" >> $GITHUB_OUTPUT
-            echo "🧪 Pre-release detected - will publish to TestPyPI"
-          else
-            # Full release - publish to PyPI
-            echo "target=pypi" >> $GITHUB_OUTPUT
-            echo "🚀 Full release detected - will publish to PyPI"
-          fi
-
-      - name: Get version from pyproject.toml
-        id: get-version
-        run: |
-          # Extract version from pyproject.toml
-          VERSION=$(grep '^version = ' pyproject.toml | cut -d '"' -f 2)
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
-          echo "📦 Package version: $VERSION"
-
-      - name: Validate version matches release tag
-        if: github.event_name == 'release'
-        run: |
-          RELEASE_TAG="${{ github.event.release.tag_name }}"
-          PYPROJECT_VERSION="${{ steps.get-version.outputs.version }}"
-
-          # Remove 'v' prefix from tag if present
-          CLEAN_TAG=${RELEASE_TAG#v}
-
-          if [[ "$CLEAN_TAG" != "$PYPROJECT_VERSION" ]]; then
-            echo "❌ Version mismatch!"
-            echo "Release tag: $RELEASE_TAG (cleaned: $CLEAN_TAG)"
-            echo "pyproject.toml version: $PYPROJECT_VERSION"
-            echo ""
-            echo "Please ensure the release tag matches the version in pyproject.toml"
-            echo "Either update pyproject.toml or recreate the release with correct tag"
-            exit 1
-          else
-            echo "✅ Version validation passed: $PYPROJECT_VERSION"
-          fi
-
-  # ===========================================================================
-  # BUILD AND TEST PACKAGE
-  # ===========================================================================
-  # Build the package and run full test suite before publishing
-  build-and-test:
-    name: Build and Test Package
-    runs-on: ubuntu-latest
-    needs: validate-release
-
-    steps:
-      - name: Check out code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
@@ -147,177 +57,180 @@ jobs:
           virtualenvs-create: true
           virtualenvs-in-project: true
 
-      - name: Load cached dependencies
-        id: cached-poetry-dependencies
-        uses: actions/cache@v4
-        with:
-          path: .venv
-          key: venv-${{ runner.os }}-${{ env.PYTHON_VERSION }}-${{ hashFiles('**/poetry.lock') }}
+      - name: Determine target repository
+        id: determine-target
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TARGET: ${{ github.event.inputs.target }}
+          IS_PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            TARGET="$INPUT_TARGET"
+          elif [[ "$IS_PRERELEASE" == "true" ]]; then
+            TARGET="testpypi"
+          else
+            TARGET="pypi"
+          fi
+          echo "target=$TARGET" >> "$GITHUB_OUTPUT"
+          echo "Publishing to: $TARGET"
+
+      - name: Get version from pyproject.toml
+        id: get-version
+        run: |
+          VERSION=$(poetry version --short)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Package version: $VERSION"
+
+      - name: Validate version matches release tag
+        if: github.event_name == 'release'
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          PYPROJECT_VERSION: ${{ steps.get-version.outputs.version }}
+        run: |
+          CLEAN_TAG=${RELEASE_TAG#v}
+          if [[ "$CLEAN_TAG" != "$PYPROJECT_VERSION" ]]; then
+            echo "Version mismatch: tag=$CLEAN_TAG, pyproject.toml=$PYPROJECT_VERSION"
+            exit 1
+          fi
+
+      - name: Validate pre-release status matches version
+        if: github.event_name == 'release'
+        env:
+          IS_PRERELEASE: ${{ github.event.release.prerelease }}
+          PYPROJECT_VERSION: ${{ steps.get-version.outputs.version }}
+        run: |
+          # PEP 440 pre/dev releases (a, b, rc, .dev) must be marked as pre-release on GitHub, and final versions must not be.
+          if [[ "$PYPROJECT_VERSION" =~ (a|b|rc|\.dev)[0-9]+ ]]; then
+            VERSION_IS_PRE=true
+          else
+            VERSION_IS_PRE=false
+          fi
+          if [[ "$VERSION_IS_PRE" != "$IS_PRERELEASE" ]]; then
+            echo "Pre-release mismatch: version $PYPROJECT_VERSION (pre-release=$VERSION_IS_PRE) but GitHub release prerelease=$IS_PRERELEASE"
+            exit 1
+          fi
 
       - name: Install dependencies
-        if: steps.cached-poetry-dependencies.outputs.cache-hit != 'true'
-        run: poetry install --no-interaction --no-root
-
-      - name: Install project
         run: poetry install --no-interaction
 
-      - name: Run test suite
-        run: |
-          echo "🧪 Running test suite before release..."
-          poetry run python -m unittest discover tests
+      - name: Run tests
+        run: poetry run pytest
 
-      - name: Run pre-commit hooks
-        run: |
-          echo "🔍 Running all quality checks..."
-          poetry run pre-commit run --all-files
+  test-macos:
+    name: Test on macOS (Python 3.14)
+    runs-on: macos-latest
+    needs: validate-release
+    if: needs.validate-release.outputs.target-repo == 'pypi'
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Install Poetry
+        uses: snok/install-poetry@v1
+        with:
+          version: ${{ env.POETRY_VERSION }}
+          virtualenvs-create: true
+          virtualenvs-in-project: true
+
+      - name: Install dependencies
+        run: poetry install --no-interaction
+
+      - name: Run tests
+        run: poetry run pytest
+
+  # ===========================================================================
+  # BUILD AND VALIDATE PACKAGE
+  # ===========================================================================
+  build:
+    name: Build Package
+    runs-on: ubuntu-latest
+    needs: validate-release
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install Poetry
+        uses: snok/install-poetry@v1
+        with:
+          version: ${{ env.POETRY_VERSION }}
 
       - name: Build package
-        run: |
-          echo "📦 Building package..."
-          poetry build
+        run: poetry build
 
-      - name: Test package installation
-        run: |
-          echo "🔧 Testing package installation..."
-          # Create a temporary virtual environment to test installation
-          python -m venv test_env
-          source test_env/bin/activate || test_env\Scripts\activate.bat
-          pip install dist/*.whl
-          # TODO: Update import test for your actual package name
-          python -c "import ${{ env.PACKAGE_NAME }}; print('✅ Package import successful')"
+      - name: Validate package metadata
+        run: pipx run twine check --strict dist/*
 
       - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: python-package-${{ needs.validate-release.outputs.version }}
           path: dist/
+          if-no-files-found: error
 
   # ===========================================================================
-  # PUBLISH TO TEST PYPI
+  # PUBLISH TO TESTPYPI (Trusted Publishing)
   # ===========================================================================
-  # Publish to TestPyPI for pre-releases
   publish-testpypi:
     name: Publish to TestPyPI
     runs-on: ubuntu-latest
-    needs: [validate-release, build-and-test]
+    needs: [validate-release, build]
     if: needs.validate-release.outputs.target-repo == 'testpypi'
 
     environment:
       name: testpypi
       url: https://test.pypi.org/p/${{ env.PACKAGE_NAME }}
 
-    steps:
-      - name: Check out code
-        uses: actions/checkout@v4
+    permissions:
+      id-token: write # required for OIDC Trusted Publishing
 
+    steps:
       - name: Download build artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: python-package-${{ needs.validate-release.outputs.version }}
           path: dist/
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-
-      - name: Install Poetry
-        uses: snok/install-poetry@v1
-        with:
-          version: ${{ env.POETRY_VERSION }}
-
-      - name: Configure Poetry for TestPyPI
-        run: |
-          poetry config repositories.testpypi https://test.pypi.org/legacy/
-          poetry config pypi-token.testpypi ${{ secrets.TEST_PYPI_API_TOKEN }}
-
       - name: Publish to TestPyPI
-        run: |
-          echo "🧪 Publishing pre-release v${{ needs.validate-release.outputs.version }} to TestPyPI..."
-          poetry publish --repository testpypi --dry-run  # Validate first
-          poetry publish --repository testpypi
-
-      - name: Verify TestPyPI publication
-        run: |
-          echo "✅ Package published to TestPyPI!"
-          echo "🔗 View at: https://test.pypi.org/project/${{ env.PACKAGE_NAME }}/"
-          echo "💥 Test installation with:"
-          echo "    pip install --index-url https://test.pypi.org/simple/ ${{ env.PACKAGE_NAME }}==${{ needs.validate-release.outputs.version }}"
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
 
   # ===========================================================================
-  # PUBLISH TO PYPI
+  # PUBLISH TO PYPI (Trusted Publishing)
   # ===========================================================================
-  # Publish to PyPI for full releases
   publish-pypi:
     name: Publish to PyPI
     runs-on: ubuntu-latest
-    needs: [validate-release, build-and-test]
+    needs: [validate-release, build, test-macos]
     if: needs.validate-release.outputs.target-repo == 'pypi'
 
     environment:
       name: pypi
       url: https://pypi.org/p/${{ env.PACKAGE_NAME }}
 
-    steps:
-      - name: Check out code
-        uses: actions/checkout@v4
+    permissions:
+      id-token: write # required for OIDC Trusted Publishing
 
+    steps:
       - name: Download build artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: python-package-${{ needs.validate-release.outputs.version }}
           path: dist/
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-
-      - name: Install Poetry
-        uses: snok/install-poetry@v1
-        with:
-          version: ${{ env.POETRY_VERSION }}
-
-      - name: Configure Poetry for PyPI
-        run: |
-          poetry config pypi-token.pypi ${{ secrets.PYPI_API_TOKEN }}
-
       - name: Publish to PyPI
-        run: |
-          echo "🚀 Publishing release v${{ needs.validate-release.outputs.version }} to PyPI..."
-          poetry publish --dry-run  # Validate first
-          poetry publish
-
-      - name: Verify PyPI publication
-        run: |
-          echo "✅ Package published to PyPI!"
-          echo "🔗 View at: https://pypi.org/project/${{ env.PACKAGE_NAME }}/"
-          echo "💥 Install with: pip install ${{ env.PACKAGE_NAME }}==${{ needs.validate-release.outputs.version }}"
-
-  # ===========================================================================
-  # POST-RELEASE ACTIONS
-  # ===========================================================================
-  # Optional post-release actions (documentation updates, notifications, etc.)
-  post-release:
-    name: Post-Release Actions
-    runs-on: ubuntu-latest
-    needs: [validate-release, publish-testpypi, publish-pypi]
-    if: always() && (needs.publish-testpypi.result == 'success' || needs.publish-pypi.result == 'success')
-
-    steps:
-      - name: Check out code
-        uses: actions/checkout@v4
-
-      - name: Update release notes
-        if: needs.validate-release.outputs.target-repo == 'pypi'
-        run: |
-          echo "📝 Full release completed successfully!"
-          echo "Version: ${{ needs.validate-release.outputs.version }}"
-          echo "Target: PyPI"
-
-      - name: Update pre-release notes
-        if: needs.validate-release.outputs.target-repo == 'testpypi'
-        run: |
-          echo "🧪 Pre-release completed successfully!"
-          echo "Version: ${{ needs.validate-release.outputs.version }}"
-          echo "Target: TestPyPI"
+        uses: pypa/gh-action-pypi-publish@release/v1

@@ -68,7 +68,7 @@ def loops_to_current_needles(machine_state: Knitting_Machine) -> dict[Machine_Kn
     """
     result: dict[Machine_Knit_Loop, Needle] = {}
     for n in machine_state.all_loops():
-        result.update({loop: n for loop in n.held_loops})
+        result.update(dict.fromkeys(n.held_loops, n))
     return result
 
 
@@ -83,5 +83,5 @@ def loops_to_current_sliders(machine_state: Knitting_Machine) -> dict[Machine_Kn
     """
     result: dict[Machine_Knit_Loop, Slider_Needle] = {}
     for n in machine_state.all_slider_loops():
-        result.update({loop: n for loop in n.held_loops})
+        result.update(dict.fromkeys(n.held_loops, n))
     return result

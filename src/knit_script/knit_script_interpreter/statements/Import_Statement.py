@@ -6,6 +6,7 @@ It supports both direct imports and aliased imports with comprehensive fallback 
 
 import importlib
 import os.path
+import sys
 from types import ModuleType
 
 from parglare.parser import LRStackNode
@@ -98,13 +99,22 @@ class Import_Statement(Scoped_Statement):
 
     def _import_local_module(self) -> ModuleType:
         """
+        Like a python script, the directory of the knitscript file being executed is searched first for python modules.
+
         Returns:
             ModuleType: The python module imported locally.
 
         Raises:
             ModuleNotFoundError | AttributeError | ImportError: If the module cannot be imported locally.
         """
-        return importlib.import_module(self.source_string)
+        local_path = os.path.abspath(self.local_path) if self.local_path else None
+        if local_path is None or local_path in sys.path:
+            return importlib.import_module(self.source_string)
+        sys.path.insert(0, local_path)
+        try:
+            return importlib.import_module(self.source_string)
+        finally:
+            sys.path.remove(local_path)
 
     def _execute_local_ks_file(self, context: Knit_Script_Context) -> Knit_Script_Scope | None:
         """

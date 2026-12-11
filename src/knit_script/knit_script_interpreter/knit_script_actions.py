@@ -10,7 +10,7 @@ from __future__ import annotations
 import codecs
 from collections.abc import Callable, Iterable
 from enum import Enum
-from typing import Any, TypeVar, cast
+from typing import Any, cast
 
 from knitout_interpreter.knitout_operations.knitout_instruction import Knitout_Instruction_Type
 from parglare import get_collector
@@ -31,7 +31,7 @@ from knit_script.knit_script_interpreter.expressions.machine_accessor import Mac
 from knit_script.knit_script_interpreter.expressions.needle_expression import Needle_Expression
 from knit_script.knit_script_interpreter.expressions.needle_set_expression import Needle_Set_Expression, Needle_Sets
 from knit_script.knit_script_interpreter.expressions.not_expression import Not_Expression
-from knit_script.knit_script_interpreter.expressions.operator_expressions import Operator_Expression
+from knit_script.knit_script_interpreter.expressions.operator_expressions import Chained_Comparison_Expression, Operator, Operator_Expression, Unary_Minus_Expression
 from knit_script.knit_script_interpreter.expressions.values import (
     Bed_Value,
     Boolean_Value,
@@ -72,10 +72,8 @@ from knit_script.knit_script_interpreter.statements.xfer_pass_statement import X
 
 action = get_collector()
 
-F = TypeVar("F", bound=Callable[..., Any])
 
-
-def typed_action(func: F) -> F:
+def typed_action[F: Callable[..., Any]](func: F) -> F:
     """
     Wrapper that applies @action decorator while preserving types.
 
@@ -361,7 +359,7 @@ def f_string_section(parser_node: LRStackNode, __: list, exp: Expression | None 
         prior_char_index = parser_node.start_position - 1
         if prior_char_index >= 0:
             prior_char = parser_node.input_str[prior_char_index]
-            while prior_char.isspace():
+            while prior_char is not None and prior_char.isspace():
                 string_value = prior_char + string_value
                 prior_char_index -= 1
                 prior_char = parser_node.input_str[prior_char_index] if prior_char_index >= 0 else None
@@ -857,6 +855,8 @@ def function_declaration(
 def expression(parser_node: LRStackNode, nodes: list[str | KS_Element | Expression | None]) -> Expression:
     """Create an expression from parser nodes.
 
+    Operators follow Python's precedence. Comparison operators in an unparenthesized sequence are chained as in Python (``a < b == c`` means ``a < b and b == c``).
+
     Args:
         parser_node (LRStackNode): The parser element that created this value.
         nodes (list[str | KS_Element | Expression | None]): Parser nodes to combine into an expression.
@@ -867,18 +867,27 @@ def expression(parser_node: LRStackNode, nodes: list[str | KS_Element | Expressi
     if len(nodes) == 1:
         return cast(Expression, nodes[0])
     if nodes[0] == "(":
-        return cast(Expression, nodes[1])
-    elif len(nodes) == 4:
-        if nodes[1] == "is":
-            is_op = Operator_Expression(parser_node, cast(Expression, nodes[0]), nodes[1], cast(Expression, nodes[3]))
-            if nodes[2] is not None:
-                return Not_Expression(parser_node, is_op)
-            else:
-                return is_op
-        else:  # not in operation
-            return Not_Expression(parser_node, Operator_Expression(parser_node, cast(Expression, nodes[0]), cast(str, nodes[2]), cast(Expression, nodes[3])))
+        inner = cast(Expression, nodes[1])
+        inner.is_parenthesized = True
+        return inner
+    if len(nodes) == 2:  # unary minus
+        return Unary_Minus_Expression(parser_node, cast(Expression, nodes[1]))
+    lhs = cast(Expression, nodes[0])
+    rhs = cast(Expression, nodes[-1])
+    negated = False
+    if len(nodes) == 4:
+        op_str = cast(str, nodes[1])
+        if op_str == "is":  # "is" with optional "not"
+            negated = nodes[2] is not None
+        else:  # "not in"
+            op_str = cast(str, nodes[2])
+            negated = True
     else:
-        return Operator_Expression(parser_node, cast(Expression, nodes[0]), cast(str, nodes[1]), cast(Expression, nodes[2]))
+        op_str = cast(str, nodes[1])
+    lhs_is_comparison = isinstance(lhs, Chained_Comparison_Expression) or (isinstance(lhs, Operator_Expression) and lhs.is_comparison)
+    if Operator.op_str_is_comparison(op_str) and lhs_is_comparison and not lhs.is_parenthesized:
+        return Chained_Comparison_Expression.extend(parser_node, cast(Operator_Expression | Chained_Comparison_Expression, lhs), op_str, negated, rhs)
+    return Operator_Expression(parser_node, lhs, op_str, rhs, negated=negated)
 
 
 @typed_action

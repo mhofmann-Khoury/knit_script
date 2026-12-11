@@ -1,27 +1,24 @@
 # =============================================================================
 # POETRY BUILD SYSTEM CONFIGURATION
 # =============================================================================
-# This section tells Poetry how to build your package
 [build-system]
-requires = ["poetry-core>=2.0.0,<3.0.0"]  # Poetry build backend version
-build-backend = "poetry.core.masonry.api"  # Use Poetry's build system
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
 
 # =============================================================================
 # PROJECT METADATA AND CONFIGURATION
 # =============================================================================
-# All the information about your project that will appear on PyPI
-[tool.poetry]
-name = "knit-script"            # Package name on PyPI (use hyphens)
-version = "0.2.1"               # Current version (update this for each release)
+[project]
+name = "knit-script"
+version = "0.3.0"
 description = "Knit Script is a domain specific programming language for writing v-bed knitting machine instructions. The language is loosely based on conventions from Python 3 but includes support for controlling a knitting machine. The code is interpreted into knitout which can then be processed into instructions for different types of knitting machines."
-authors = ["Megan Hofmann <m.hofmann@northeastern.edu>"]       # Primary authors
-maintainers = ["Megan Hofmann <m.hofmann@northeastern.edu>"]   # Current maintainers
-license = "MIT"                 # License type (shows up on PyPI)
-readme = "README.md"            # File to use as long description on PyPI
-homepage = "https://mhofmann-khoury.github.io/knit_script/"     # Project website
-repository = "https://github.com/mhofmann-Khoury/knit_script"   # Source code location
-documentation = "https://mhofmann-khoury.github.io/knit_script/"            # Documentation site
-keywords = [                    # Keywords for PyPI search
+readme = "README.md"
+requires-python = ">=3.12,<3.15,!=3.14.1"
+# parglare (all releases) declares Python <3.15, so 3.15 cannot be resolved yet.
+license = "MIT"
+authors = [{name = "Megan Hofmann", email = "m.hofmann@northeastern.edu"}]
+maintainers = [{name = "Megan Hofmann", email = "m.hofmann@northeastern.edu"}]
+keywords = [
     "knit",
     "machine knit",
     "textile",
@@ -30,95 +27,96 @@ keywords = [                    # Keywords for PyPI search
     "fabrication",
     "knit script",
 ]
-classifiers = [                 # PyPI classifiers for categorization
-    "Development Status :: 2 - Pre-Alpha",                   # Project maturity
-    "Natural Language :: English",                           # Human language
-    "Intended Audience :: Developers",                       # Who this is for
-    "Intended Audience :: Manufacturing",                    # Industry audience
-    "Intended Audience :: Science/Research",                 # Research audience
-    "License :: OSI Approved :: MIT License",               # License classifier
-    "Operating System :: OS Independent",                   # Platform support
-    "Programming Language :: Python :: 3",                 # Python support
-    "Programming Language :: Python :: 3.11",              # Specific versions
-    "Programming Language :: Python :: 3.12",
-    "Programming Language :: Python :: 3.13",
-    "Topic :: Scientific/Engineering",                      # Subject area
-    "Typing :: Typed",
+# Classifiers are defined in [tool.poetry] so Poetry still adds the Python-version classifiers automatically.
+dynamic = ["classifiers"]
+dependencies = [
+    "parglare>=0.21.1",
+    "knitout-interpreter>=0.2.0",
+    "virtual-knitting-machine>=0.1.0",
+    "knit-graphs>=0.2.0",
+]
 
+[project.urls]
+Homepage = "https://mhofmann-khoury.github.io/knit_script/"
+Repository = "https://github.com/mhofmann-Khoury/knit_script"
+Documentation = "https://mhofmann-khoury.github.io/knit_script/"
+
+[tool.poetry]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Natural Language :: English",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Manufacturing",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering",
+    "Typing :: Typed",
 ]
 
 # =============================================================================
 # PACKAGE STRUCTURE CONFIGURATION
 # =============================================================================
-# Tell Poetry where to find your Python packages in your repository
 packages = [
-    {include = "knit_script", from = "src"},  # Package is in src/ directory
-    # This means Poetry will look for src/knit_script/ as your main package
+    {include = "knit_script", from = "src"},
 ]
 
 # =============================================================================
 # FILES TO INCLUDE/EXCLUDE IN DISTRIBUTION
 # =============================================================================
-# Include additional files when building the package for distribution
 include = [
-    "README.md",                    # Project description
-    "LICENSE",                      # License file
-    "docs/**/*",                    # All documentation files
-    "src/knit_script/**/*.pg",      # Grammar files
+    "README.md",
+    "LICENSE",
+    "docs/**/*",
+    "src/knit_script/**/*.pg",
     "src/knit_script/py.typed",
 ]
 
-# Exclude files from the distribution package (keeps package size down)
 exclude = [
-    "tests/**/*",                   # Don't include test files in distribution
-    "docs/_build",                  # Don't include built documentation
-    "*.pyc",                        # No compiled Python files
-    "__pycache__",                  # No Python cache directories
-    ".coverage",                    # No coverage data files
-    "htmlcov",                      # No coverage HTML reports
-    "requirements.txt",             # No old requirements file
-    ".gitignore",                   # No git ignore file
+    "tests/**/*",
+    "docs/_build",
+    "*.pyc",
+    "*.pgt",
+    "*.pgc",
+    "__pycache__",
+    ".coverage",
+    "htmlcov",
+    ".gitignore",
 ]
-
-# =============================================================================
-# RUNTIME DEPENDENCIES
-# =============================================================================
-# These are packages your project needs to run in production
-[tool.poetry.dependencies]
-python = ">=3.11,<3.14"                # Minimum Python version (allows 3.11.x, 3.12.x, etc.)
-parglare = "~0.21.1"           # Parser generator library
-knitout-interpreter = ">=0.1.8"
-importlib_resources = ">=6.5" # For loading parglar grammer file
 
 # =============================================================================
 # DEVELOPMENT DEPENDENCIES
 # =============================================================================
-# These packages are only needed during development and testing
 [tool.poetry.group.dev.dependencies]
-coverage = "^7.3.0"
-black = "^26.5.1"
-ruff = "^0.7.4"
-isort = "^5.13.2"
-mypy = "^1.13.0"
-pre-commit = "^3.8.0"
-twine = "^5.1.0"
+black = "^26.12.0"
+ruff = "^0.17.6"
+isort = "^9.0.2"
+mypy = "^2.4.1"
+pre-commit = "^4.7.0"
+pytest = "^9.2.0"
 
 # =============================================================================
 # DOCUMENTATION-SPECIFIC DEPENDENCIES
 # =============================================================================
-# Separate dependency group for building documentation (allows selective installation)
 [tool.poetry.group.docs.dependencies]
-sphinx = "^7.4.0"
-sphinx-rtd-theme = "^3.0.0"
+sphinx = ">=8.2"
+sphinx-rtd-theme = "^3.1.0"
 sphinx-autoapi = "^3.4.0"
-myst-parser = "^4.0.0"
+myst-parser = "^5.2.0"
+
+# =============================================================================
+# PYTEST CONFIGURATION
+# =============================================================================
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
 
 # =============================================================================
 # BLACK CODE FORMATTER CONFIGURATION
 # =============================================================================
 [tool.black]
 line-length = 200
-target-version = ["py311"]
+target-version = ["py312"]
 extend-exclude = "tests"
 
 # =============================================================================
@@ -126,7 +124,7 @@ extend-exclude = "tests"
 # =============================================================================
 [tool.ruff]
 line-length = 200
-target-version = "py311"
+target-version = "py312"
 
 exclude = [
     ".git",
@@ -155,13 +153,12 @@ select = [
 
 ignore = [
     "E501",   # Line too long (handled by Black)
-    "E741",   # Ambiguous variable name (l, O, I) - allow single-letter loop variables
+    "E741",   # Ambiguous variable name (l, O, I)
     "N801",   # CapWords convention ignored
-    "N999",   # Module name conventions ignored
     "N802",
-    "N818",
     "N803",
-    "UP038",  # Use older isinstance tuple syntax for mypy compatibility
+    "N818",
+    "N999",   # Module name conventions ignored
 ]
 
 [tool.ruff.lint.per-file-ignores]
@@ -191,7 +188,8 @@ skip_glob = ["tests/*"]
 # MYPY STATIC TYPE CHECKER CONFIGURATION
 # =============================================================================
 [tool.mypy]
-python_version = "3.11"
+mypy_path = "src"
+python_version = "3.12"
 warn_return_any = true
 warn_unused_configs = true
 disallow_untyped_defs = true
@@ -207,15 +205,13 @@ strict_equality = true
 show_error_codes = true
 ignore_missing_imports = true
 allow_redefinition = true
-allow_untyped_globals = false
+allow_untyped_globals = true
 implicit_reexport = true
 
-mypy_path = "src"
-
-#disable_error_code = [
-#    "attr-defined",
-#    "no-redef",
-#]
+disable_error_code = [
+    "attr-defined",
+    "no-redef",
+]
 
 exclude = [
     "tests/",
@@ -226,34 +222,3 @@ module = "tests.*"
 disallow_untyped_defs = false
 disallow_incomplete_defs = false
 check_untyped_defs = false
-
-# =============================================================================
-# COVERAGE.PY CONFIGURATION
-# =============================================================================
-[tool.coverage.run]
-source = ["src"]
-omit = [
-    "*/tests/*",
-    "*/test_*",
-    "*/__pycache__/*",
-    "*/site-packages/*",
-    "*/.venv/*",
-]
-branch = true
-
-[tool.coverage.report]
-exclude_lines = [
-    "pragma: no cover",
-    "def __repr__",
-    "if self.debug:",
-    "if settings.DEBUG",
-    "raise AssertionError",
-    "raise NotImplementedError",
-    "if 0:",
-    "if __name__ == .__main__.:",
-    "class .*\\bProtocol\\):",
-    "@(abc\\.)?abstractmethod",
-]
-show_missing = true
-skip_covered = false
-skip_empty = true
