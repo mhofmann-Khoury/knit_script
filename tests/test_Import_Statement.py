@@ -1,4 +1,4 @@
-from unittest import TestCase, expectedFailure
+from unittest import TestCase
 
 from knitout_interpreter.knitout_operations.needle_instructions import Tuck_Instruction
 from resources.interpret_test_ks import count_lines, interpret_test_ks, interpret_test_ks_with_return
@@ -62,7 +62,6 @@ class Test_Imports(TestCase):
     def test_imported_function_uses_module_globals(self):
         self._run_resource("module_state_uses_module_globals.ks")
 
-    @expectedFailure  # Known gap: Attribute_Accessor_Expression uses getattr on a module scope, so `module.VARIABLE` raises AttributeError (only `module.function()` works).
     def test_module_variable_attribute_access(self):
         self._run_resource("module_attribute_access.ks")
 
@@ -77,7 +76,6 @@ class Test_Imports(TestCase):
         with self.assertRaises(NameError):
             self._run_resource("import_inside_function.ks")
 
-    @expectedFailure  # Known gap: a function called through a module can still resolve names from the caller's scope chain, unlike Python.
     def test_imported_function_cannot_see_caller_locals(self):
         with self.assertRaises(NameError):
             self._run_resource("caller_locals_hidden_from_module.ks")
@@ -101,3 +99,20 @@ class Test_Imports(TestCase):
         """
         with self.assertRaises(NameError):
             interpret_test_ks_with_return(program, print_k_lines=False)
+
+    def test_import_prefers_python_to_local(self):
+        program = load_test_resource("prefer_python_import.ks")
+        interpret_test_ks(program, pattern_is_filename=True, print_k_lines=False)
+
+    def test_forwarding_arguments_to_function_parameter_from_imported_module(self):
+        """Arguments computed in an imported function are evaluated in that function's scope, even when the callee reuses the parameter names (GitHub issue on helper-function arguments)."""
+        self._run_resource("issue_forward_arguments.ks")
+
+    def test_forwarding_arguments_positional_from_imported_module(self):
+        self._run_resource("issue_forward_arguments_positional.ks")
+
+    def test_forwarding_arguments_with_intermediate_variable_from_imported_module(self):
+        self._run_resource("issue_forward_arguments_intermediate.ks")
+
+    def test_forwarding_arguments_to_function_parameter_in_same_file(self):
+        self._run_resource("issue_forward_arguments_same_file.ks")
