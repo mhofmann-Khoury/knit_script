@@ -129,3 +129,33 @@ class TestFunctions(TestCase):
         assert True, "Completes execution" ;
         """
         interpret_test_ks(program, print_k_lines=False)
+
+    def test_if_else_returns(self):
+        program = r"""
+        def is_two(n):{
+           if n == 2: {
+               return True;
+           }
+           else: {
+                return False;
+           }
+        }
+        assert not is_two(1), "Returns from else branch";
+        assert is_two(2), "Completes true branch";
+        assert True, "Completes execution" ;
+        """
+        interpret_test_ks(program, print_k_lines=False)
+
+    def test_stop_on_return(self):
+        program = r"""
+        def is_two(n): {
+            result = False;
+            if n == 2: {
+                result = True;
+            }
+            return result;
+            assert False, "No code should be reached after return statement";
+        }
+        assert is_two(2);
+        """
+        interpret_test_ks(program, print_k_lines=False)
