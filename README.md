@@ -90,7 +90,7 @@ with Carrier as c1:{ // Carrier is a reserved variable used to set the active wo
   in reverse direction:{ // the reverse keyword is used to keep track of the relative direction of the carriage.
     tuck Front_Needles[1:width];
   }
-  
+
   releasehook;
 
   for _ in range(10):{ // python functions like range can be used as they would in python code.
@@ -121,7 +121,7 @@ with Carrier as c1:{ // Carrier is a reserved variable used to set the active wo
   in reverse direction:{ // the reverse keyword is used to keep track of the relative direction of the carriage.
     tuck Front_Needles[1:width];
   }
-  
+
   releasehook;
 
   for _ in range(height):{ // python functions like range can be used as they would in python code.
@@ -186,7 +186,7 @@ Carriers do need to manually be released. Calling "releasehook;" will release an
 ```knitscript
 with Carrier as c1:{
   alt_tuck_cast_on(12);
-  releasehook; // The carrier is relaeased if it is in on the yarn inserting hook
+  releasehook; // The carrier is released if it is in on the yarn inserting hook
 }
 ```
 
@@ -208,13 +208,13 @@ For example, it can be a useful way to create a ribbed tube without tracking tra
 ```knitscript
 with Carrier as c1, Gauge as 2:{ // set the working gauge to 2 sheets
   With Sheet as s0: { // localize knitting operations to only the first sheet of fabric
-    in Leftward direciton:{ // set up the rib pattern on the front of the tube.
+    in Leftward direction:{ // set up the rib pattern on the front of the tube.
       knit Front_Needles[0:width:2];
       knit Back_Needles[1:width:2];
     }
   }
   With Sheet as s1: { // The loops in this sheet will, by default, fall behind those in s0.
-    in reverse direciton:{ // directions are not specific to a sheet, but the whole program
+    in reverse direction:{ // directions are not specific to a sheet, but the whole program
       knit Front_Needles[0:width:2]; // these needles will not overlap those in sheet s0.
       knit Back_Needles[1:width:2];
     }
@@ -236,13 +236,13 @@ For example, we can divide this tube at the halfway point using a push statement
 with Carrier as c1, Gauge as 2:{ // set the working gauge to 2 sheets
   With Sheet as s0: { // localize knitting operations to only the first sheet of fabric
     push Front_Needles[0:width/2] to back; // make the first half of this sheet fall behind other sheets in this region.
-    in Leftward direciton:{ // set up the rib pattern on the front of the tube.
+    in Leftward direction:{ // set up the rib pattern on the front of the tube.
       knit Front_Needles[0:width:2];
       knit Back_Needles[1:width:2];
     }
   }
   With Sheet as s1: { // The loops in this sheet will fall behind s0 from width/2 and then in front for the remaining needles.
-    in reverse direciton:{ // directions are not specific to a sheet, but the whole program
+    in reverse direction:{ // directions are not specific to a sheet, but the whole program
       knit Front_Needles[0:width:2]; // these needles will not overlap those in sheet s0.
       knit Back_Needles[1:width:2];
     }
@@ -331,7 +331,7 @@ for needle in front_needles:{
 
 ```knitscript
 # Basic stitching operations
-in reverse direction:{ // The given instructions will be executed in the given direction order, regarless of the list order.
+in reverse direction:{ // The given instructions will be executed in the given direction order, regardless of the list order.
   knit knits; // give it a list of needles to knit
   tuck tucks; // give it a list of needles to tuck
   split splits; // give it a list of needles to split
@@ -340,7 +340,7 @@ in reverse direction:{ // The given instructions will be executed in the given d
 # Transfer operations
 xfer Front_Loops across to back bed; // transfer all loops on the front bed to the back bed.
 xfer Loops across to back bed; // transfer all loops to the back bed if they are not already there.
-xfer Front_Loops 2 to Right to back bed; // transfer all loops on the front bed to the back bed with a righward 2 needle offset.
+xfer Front_Loops 2 to Right to back bed; // transfer all loops on the front bed to the back bed with a rightward 2 needle offset.
 xfer Front_Loops across to sliders; // transfer to sliders on back bed.
 
 # Drop operations
