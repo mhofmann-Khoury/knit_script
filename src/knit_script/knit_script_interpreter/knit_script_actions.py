@@ -10,7 +10,7 @@ from __future__ import annotations
 import codecs
 from collections.abc import Callable, Iterable
 from enum import Enum
-from typing import Any, TypeVar, cast
+from typing import Any, cast
 
 from knitout_interpreter.knitout_operations.knitout_instruction import Knitout_Instruction_Type
 from parglare import get_collector
@@ -71,10 +71,8 @@ from knit_script.knit_script_interpreter.statements.xfer_pass_statement import X
 
 action = get_collector()
 
-F = TypeVar("F", bound=Callable[..., Any])
 
-
-def typed_action(func: F) -> F:
+def typed_action[F: Callable[..., Any]](func: F) -> F:
     """
     Wrapper that applies @action decorator while preserving types.
 
@@ -356,7 +354,7 @@ def f_string_section(parser_node: LRStackNode, __: list, exp: Expression | None 
         prior_char_index = parser_node.start_position - 1
         if prior_char_index >= 0:
             prior_char = parser_node.input_str[prior_char_index]
-            while prior_char.isspace():
+            while prior_char is not None and prior_char.isspace():
                 string_value = prior_char + string_value
                 prior_char_index -= 1
                 prior_char = parser_node.input_str[prior_char_index] if prior_char_index >= 0 else None

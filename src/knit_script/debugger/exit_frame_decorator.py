@@ -6,15 +6,14 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from functools import wraps
-from typing import ParamSpec, cast
+from typing import cast
 
 from knit_script.debugger.debug_protocol import Knit_Script_Debuggable_Protocol
 
 # Type variables for the decorator
-_P = ParamSpec("_P")  # Captures all parameters for methods that start with the instruction
 
 
-def exits_scope(scope_exiting_method: Callable[_P, bool]) -> Callable[_P, bool]:
+def exits_scope[**P](scope_exiting_method: Callable[P, bool]) -> Callable[P, bool]:
     """
     Decorates a method that exits the current scope
 
@@ -26,7 +25,7 @@ def exits_scope(scope_exiting_method: Callable[_P, bool]) -> Callable[_P, bool]:
     """
 
     @wraps(scope_exiting_method)
-    def wrap_exit_current_scope(*_args: _P.args, **_kwargs: _P.kwargs) -> bool:
+    def wrap_exit_current_scope(*_args: P.args, **_kwargs: P.kwargs) -> bool:
         """
         Args:
             *_args:

@@ -60,7 +60,7 @@ class Drop_Pass(Statement):
             if not isinstance(n, Needle):
                 raise TypeError(f"Expected to drop needles but got {n} in {self._needles} <{needles}>")
 
-        needles_to_instruction = {n: Knitout_Instruction_Type.Drop for n in needles}
+        needles_to_instruction = dict.fromkeys(needles, Knitout_Instruction_Type.Drop)
 
         machine_pass = Carriage_Pass_Specification(self, needles_to_instruction, Carriage_Pass_Direction.Rightward, is_drop_pass=True)
 

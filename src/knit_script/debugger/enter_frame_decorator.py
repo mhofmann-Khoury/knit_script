@@ -6,16 +6,15 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from functools import wraps
-from typing import ParamSpec, cast
+from typing import cast
 
 from knit_script.debugger.debug_protocol import Knit_Script_Debuggable_Protocol
 from knit_script.knit_script_interpreter.scope.local_scope import Knit_Script_Scope
 
 # Type variables for the decorator
-_P = ParamSpec("_P")  # Captures all parameters for methods that start with the instruction
 
 
-def enters_new_scope(scope_entering_method: Callable[_P, Knit_Script_Scope]) -> Callable[_P, Knit_Script_Scope]:
+def enters_new_scope[**P](scope_entering_method: Callable[P, Knit_Script_Scope]) -> Callable[P, Knit_Script_Scope]:
     """
     Decorates a method that exits the current scope
 
@@ -27,7 +26,7 @@ def enters_new_scope(scope_entering_method: Callable[_P, Knit_Script_Scope]) -> 
     """
 
     @wraps(scope_entering_method)
-    def wrap_enter_sub_scope(*_args: _P.args, **_kwargs: _P.kwargs) -> Knit_Script_Scope:
+    def wrap_enter_sub_scope(*_args: P.args, **_kwargs: P.kwargs) -> Knit_Script_Scope:
         """
         Args:
             *_args:

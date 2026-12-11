@@ -347,18 +347,18 @@ KnitScript includes a standard library which we continue to expand with common f
 ## 📋 Dependencies
 
 ### Runtime Dependencies
-- `python` >= 3.9
-- `parglare` ^0.18.0 - Parser generator for KnitScript grammar
-- `knit-graphs` ^0.0.6 - Knitting graph data structures
-- `virtual-knitting-machine` ^0.0.13 - Virtual machine simulation
-- `knitout-interpreter` ^0.0.5 - Knitout processing and execution
+- `python` >= 3.12, < 3.15
+- `parglare` >= 0.21.1 - Parser generator for KnitScript grammar
+- `knit-graphs` >= 0.2.0 - Knitting graph data structures
+- `virtual-knitting-machine` >= 0.1.0 - Virtual machine simulation
+- `knitout-interpreter` >= 0.2.0 - Knitout processing and execution
 
 ### Development Dependencies
-- `mypy` ^1.0.0 - Static type checking
-- `pytest` ^7.0.0 - Testing framework
-- `pre-commit` ^3.0.0 - Code quality hooks
-- `sphinx` ^5.0.0 - Documentation generation
-- `black` ^22.0.0 - Code formatting
+- `pytest` - Testing framework
+- `mypy` - Static type checking
+- `ruff`, `black`, `isort` - Linting and code formatting
+- `pre-commit` - Code quality hooks
+- `sphinx` - Documentation generation
 
 ## 📄 License
 

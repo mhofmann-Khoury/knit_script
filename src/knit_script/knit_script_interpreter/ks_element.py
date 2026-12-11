@@ -10,7 +10,7 @@ import os
 import warnings
 from collections.abc import Callable
 from functools import wraps
-from typing import ParamSpec, TypeVar, cast
+from typing import cast
 
 from parglare.common import Location
 from parglare.parser import LRStackNode
@@ -112,11 +112,9 @@ class KS_Element(Debuggable_Element):
 
 
 # Type variables for the decorator
-_P = ParamSpec("_P")  # Captures all parameters for methods that start with the instruction
-_R = TypeVar("_R")  # Captures return type for methods that start with the instruction
 
 
-def associate_error(execution_method: Callable[_P, _R]) -> Callable[_P, _R]:
+def associate_error[**P, R](execution_method: Callable[P, R]) -> Callable[P, R]:
     """
 
     Args:
@@ -128,7 +126,7 @@ def associate_error(execution_method: Callable[_P, _R]) -> Callable[_P, _R]:
     ks_error_note: str = "Error Raised when Executing Knitscript Program"
 
     @wraps(execution_method)
-    def annotate_errors(*args: _P.args, **kwargs: _P.kwargs) -> _R:
+    def annotate_errors(*args: P.args, **kwargs: P.kwargs) -> R:
         """
         Wrap the method associated with the knit script element and annotate any caught errors with their location in the knitscript file.
         Args:

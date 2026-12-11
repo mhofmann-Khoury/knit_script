@@ -35,7 +35,7 @@ If you want to try unreleased features, you can install from Test-PyPI:
 From Source (Latest)
 ~~~~~~~~~~~~~~~~~~~~
 
-To get the latest development version:
+To get the latest development version (requires Python 3.12 or newer):
 
 .. code-block:: bash
 
@@ -46,19 +46,21 @@ To get the latest development version:
 Development with All Dependencies
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-For contributing to KnitScript development:
+For contributing to KnitScript development, use `Poetry <https://python-poetry.org/>`_:
 
 .. code-block:: bash
 
    git clone https://github.com/mhofmann-Khoury/knit_script.git
    cd knit_script
-   pip install -e ".[dev]"
-   pre-commit install
+   poetry install --with docs
+   poetry run pre-commit install
+   poetry run pytest
 
 This installs:
+
 - All runtime dependencies
-- Development tools (mypy, pytest, etc.)
-- Documentation generation tools
+- Development tools (black, ruff, isort, mypy, pytest)
+- Documentation generation tools (Sphinx)
 - Pre-commit hooks for code quality
 
 Next Steps

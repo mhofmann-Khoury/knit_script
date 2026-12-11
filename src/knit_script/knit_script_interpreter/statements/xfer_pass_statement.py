@@ -78,7 +78,7 @@ class Xfer_Pass_Statement(Statement):
             if not isinstance(target_bed, Machine_Bed_Position):
                 raise TypeError(f"Expected xfer to Front or Back Bed but got {target_bed}")
 
-        needles_to_instruction = {n: Knitout_Instruction_Type.Xfer for n in needles}
+        needles_to_instruction = dict.fromkeys(needles, Knitout_Instruction_Type.Xfer)
 
         racking = self._racking.evaluate(context)
         if racking != 0:  # rack for left or right transfers
