@@ -135,7 +135,7 @@ def interpret_test_ks_with_return(
         return None, knit_graph, machine_state, return_val
 
 
-def count_lines(klines: Sequence[Knitout_Line], exclude_types=None, include_types: set[type] | None = None) -> int:
+def count_lines(klines: Sequence[Knitout_Line] | None, exclude_types=None, include_types: set[type] | None = None) -> int:
     """
 
     Args:
@@ -147,15 +147,17 @@ def count_lines(klines: Sequence[Knitout_Line], exclude_types=None, include_type
     Returns:
         The count of knitout lines that match the given inclusion and exclusion types.
     """
+    if klines is None:
+        return 0
     if exclude_types is None:
         exclude_types = {Knitout_Header_Line}
     if include_types is None:
-        include_types = set()
+        include_types: set[type] = set()
     if len(exclude_types) == len(include_types) == 0:
         return len(klines)
 
     def _included(line: Knitout_Line) -> bool:
-        if len(include_types) == 0:
+        if include_types is None or len(include_types) == 0:
             return True
         else:
             return type(line) in include_types
