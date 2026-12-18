@@ -5,6 +5,7 @@ from unittest import TestCase
 
 from knitout_interpreter.knitout_execution_structures.Knitout_Knitting_Machine import Knitout_Machine_Specification
 from resources.interpret_test_ks import interpret_test_ks, interpret_test_ks_with_return
+from resources.test_output import TEST_OUTPUTS_DIR, in_test_output_directory
 from virtual_knitting_machine.knitting_machine_warnings.Needle_Warnings import Knit_on_Empty_Needle_Warning
 from virtual_knitting_machine.knitting_machine_warnings.Yarn_Carrier_System_Warning import Yarn_Carrier_Warning
 
@@ -669,7 +670,7 @@ class Test_Documentation_Examples(TestCase):
 
     def test_qs_python_api(self):
         pattern = "Carrier = c1;\nin Leftward direction:{ tuck Front_Needles[0:5]; }\nreleasehook;\ncut c1;\n"
-        with tempfile.TemporaryDirectory() as tmp:
+        with in_test_output_directory(), tempfile.TemporaryDirectory(dir=TEST_OUTPUTS_DIR) as tmp:
             ks_file = os.path.join(tmp, "stockinette.ks")
             k_file = os.path.join(tmp, "stockinette.k")
             with open(ks_file, "w") as f:
@@ -909,7 +910,7 @@ class Test_Documentation_Examples(TestCase):
     def test_in_python_api(self):
         """Covers the python_api.rst page."""
         program = "Carrier = c1; in Leftward direction:{ tuck Front_Needles[0:5]; } releasehook; cut c1;"
-        with tempfile.TemporaryDirectory() as tmp:
+        with in_test_output_directory(), tempfile.TemporaryDirectory(dir=TEST_OUTPUTS_DIR) as tmp:
             k_file = os.path.join(tmp, "tucks.k")
             knit_script_to_knitout(pattern=program, out_file_name=k_file, pattern_is_filename=False)
             knit_script_to_knitout(pattern=program, out_file_name=k_file, pattern_is_filename=False, knitout_machine_spec=Knitout_Machine_Specification(maximum_rack=6))

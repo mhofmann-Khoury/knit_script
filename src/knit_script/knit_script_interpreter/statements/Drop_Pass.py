@@ -61,8 +61,13 @@ class Drop_Pass(Statement):
                 raise TypeError(f"Expected to drop needles but got {n} in {self._needles} <{needles}>")
 
         needles_to_instruction = dict.fromkeys(needles, Knitout_Instruction_Type.Drop)
-
-        machine_pass = Carriage_Pass_Specification(self, needles_to_instruction, Carriage_Pass_Direction.Rightward, is_drop_pass=True)
+        racking = float(context.machine_state.rack)
+        if context.machine_state.all_needle_rack:
+            if racking < 0:
+                racking -= 0.25
+            else:
+                racking += 0.25
+        machine_pass = Carriage_Pass_Specification(self, needles_to_instruction, Carriage_Pass_Direction.Rightward, racking=racking, is_drop_pass=True)
 
         needle_results = machine_pass.write_knitout(context)
         context.last_carriage_pass_result = list(needle_results.keys())  # stores needles that were dropped

@@ -57,6 +57,12 @@ repos:
   # ==========================================================================
   - repo: local
     hooks:
+      - id: clean-test-outputs
+        name: clean test outputs
+        entry: poetry run python tests/clean_up_tests.py
+        language: system
+        pass_filenames: false
+        always_run: true
       - id: mypy
         name: mypy (type checking)
         entry: poetry run mypy

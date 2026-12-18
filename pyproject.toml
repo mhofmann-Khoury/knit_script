@@ -31,7 +31,7 @@ keywords = [
 dynamic = ["classifiers"]
 dependencies = [
     "parglare>=0.22.0",
-    "knitout-interpreter>=0.2.1",
+    "knitout-interpreter>=0.2.6",
     "virtual-knitting-machine>=0.1.0",
     "knit-graphs>=0.2.0",
 ]
