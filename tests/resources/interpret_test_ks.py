@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import Any, Sequence
 
 from knit_graphs.Knit_Graph import Knit_Graph
@@ -7,12 +8,16 @@ from knitout_interpreter.knitout_execution_structures.knitout_program import Kni
 from knitout_interpreter.knitout_operations.Header_Line import Knitout_Header_Line
 from knitout_interpreter.knitout_operations.Knitout_Line import Knitout_Line
 from knitout_interpreter.run_knitout import run_knitout
-from resources.test_loggers import get_test_error_logger, get_test_info_logger, get_test_warning_logger
 from virtual_knitting_machine.Knitting_Machine import Knitting_Machine
 
 from knit_script.debugger.knitscript_debugger import Knit_Script_Debugger
 from knit_script.interpret_knit_script import knit_script_to_knitout, knit_script_to_knitout_with_return
 from knit_script.knit_script_interpreter.knitscript_logging.knitscript_logger import Knit_Script_Logger, KnitScript_Error_Log, KnitScript_Warning_Log
+from resources.unittest_logger_factory import (
+    get_test_info_logger,
+    get_test_warning_logger, get_test_error_logger,
+)
+from resources.test_output import get_test_output_path, in_test_output_directory
 
 
 def interpret_test_ks(
@@ -57,27 +62,31 @@ def interpret_test_ks(
         warning_logger = get_test_warning_logger()
     if error_logger is None:
         error_logger = get_test_error_logger()
-    knit_graph, machine_state = knit_script_to_knitout(
-        ks_pattern,
-        out_file_name,
-        pattern_is_filename=pattern_is_filename,
-        debugger=ks_debugger,
-        info_logger=info_logger,
-        warning_logger=warning_logger,
-        error_logger=error_logger,
-        knitout_machine_spec=knitout_machine_spec,
-        **python_variables,
-    )
-    if print_k_lines:
-        with open(out_file_name, "r") as f:
-            lines = f.readlines()
-            for line in lines:
-                print(line)
-    if execute_knitout:
-        klines, machine_state, knit_graph = run_knitout(out_file_name, debugger=ko_debugger)
-        return klines, knit_graph, machine_state
-    else:
-        return None, knit_graph, machine_state
+    if pattern_is_filename:
+        ks_pattern = str(Path(ks_pattern).resolve())
+    output_path = get_test_output_path(out_file_name)
+    with in_test_output_directory():
+        knit_graph, machine_state = knit_script_to_knitout(
+            ks_pattern,
+            str(output_path),
+            pattern_is_filename=pattern_is_filename,
+            debugger=ks_debugger,
+            info_logger=info_logger,
+            warning_logger=warning_logger,
+            error_logger=error_logger,
+            knitout_machine_spec=knitout_machine_spec,
+            **python_variables,
+        )
+        if print_k_lines:
+            with open(output_path, "r") as f:
+                lines = f.readlines()
+                for line in lines:
+                    print(line)
+        if execute_knitout:
+            klines, machine_state, knit_graph = run_knitout(str(output_path), debugger=ko_debugger)
+            return klines, knit_graph, machine_state
+        else:
+            return None, knit_graph, machine_state
 
 
 def interpret_test_ks_with_return(
@@ -120,19 +129,24 @@ def interpret_test_ks_with_return(
         warning_logger = get_test_warning_logger()
     if error_logger is None:
         error_logger = get_test_error_logger()
-    knit_graph, machine_state, return_val = knit_script_to_knitout_with_return(
-        ks_pattern, out_file_name, pattern_is_filename=pattern_is_filename, debugger=ks_debugger, info_logger=info_logger, warning_logger=warning_logger, error_logger=error_logger, **python_variables
-    )
-    if print_k_lines:
-        with open(out_file_name, "r") as f:
-            lines = f.readlines()
-            for line in lines:
-                print(line)
-    if execute_knitout:
-        klines, machine_state, knit_graph = run_knitout(out_file_name, debugger=ko_debugger)
-        return klines, knit_graph, machine_state, return_val
-    else:
-        return None, knit_graph, machine_state, return_val
+    if pattern_is_filename:
+        ks_pattern = str(Path(ks_pattern).resolve())
+    output_path = get_test_output_path(out_file_name)
+    with in_test_output_directory():
+        knit_graph, machine_state, return_val = knit_script_to_knitout_with_return(
+            ks_pattern, str(output_path), pattern_is_filename=pattern_is_filename, debugger=ks_debugger,
+            info_logger=info_logger, warning_logger=warning_logger, error_logger=error_logger, **python_variables
+        )
+        if print_k_lines:
+            with open(output_path, "r") as f:
+                lines = f.readlines()
+                for line in lines:
+                    print(line)
+        if execute_knitout:
+            klines, machine_state, knit_graph = run_knitout(str(output_path), debugger=ko_debugger)
+            return klines, knit_graph, machine_state, return_val
+        else:
+            return None, knit_graph, machine_state, return_val
 
 
 def count_lines(klines: Sequence[Knitout_Line] | None, exclude_types=None, include_types: set[type] | None = None) -> int:

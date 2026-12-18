@@ -267,3 +267,4 @@ docs/source/api/
 # ds_store mac files
 .DS_Store
 *.DS_Store
+/tests/outputs/
