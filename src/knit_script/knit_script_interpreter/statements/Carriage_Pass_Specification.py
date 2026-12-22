@@ -177,6 +177,22 @@ class Carriage_Pass_Specification:
         if needs_all_needle_rack:
             rack_instruction = Rack_Instruction(context.racking + 0.25, comment=f"All Needle racking {context.racking}")
             context.execute_and_add_knitout_lines(rack_instruction)
+            all_needle_arranged: list[Needle] = []
+            for i in range(0, len(needles_in_order) - 1):
+                if len(all_needle_arranged) > i:
+                    continue  # instruction handled in last all needle
+                if needles_in_order[i].slot_number == needles_in_order[i + 1].slot_number:
+                    front_needle = needles_in_order[i] if needles_in_order[i].is_front else needles_in_order[i + 1]
+                    back_needle = needles_in_order[i + 1] if needles_in_order[i].is_front else needles_in_order[i]
+                    if self._direction is Carriage_Pass_Direction.Rightward:
+                        all_needle_arranged.append(front_needle)
+                        all_needle_arranged.append(back_needle)
+                    else:
+                        all_needle_arranged.append(back_needle)
+                        all_needle_arranged.append(front_needle)
+                else:
+                    all_needle_arranged.append(needles_in_order[i])
+            needles_in_order = all_needle_arranged
 
         for needle in needles_in_order:
             instruction_type = self._needle_to_instruction[needle]

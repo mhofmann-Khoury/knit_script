@@ -57,7 +57,7 @@ class TestNeedle_Set_Expression(TestCase):
         return Back_Slider_Loops;
         """
         _, __, ___, return_value = interpret_test_ks_with_return(program, print_k_lines=False)
-        self.assertTrue(isinstance(return_value, list))
+        self.assertIsInstance(return_value, list)
         self.assertEqual(len(return_value), 4)
         for i, n in enumerate(return_value):
             self.assertTrue(isinstance(n, Slider_Needle))
@@ -91,7 +91,7 @@ class TestNeedle_Set_Expression(TestCase):
         return Front_Slider_Loops;
         """
         _, __, ___, return_value = interpret_test_ks_with_return(program, print_k_lines=False)
-        self.assertTrue(isinstance(return_value, list))
+        self.assertIsInstance(return_value, list)
         self.assertEqual(len(return_value), 4)
         for i, n in enumerate(return_value):
             self.assertTrue(isinstance(n, Slider_Needle))
